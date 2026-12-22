@@ -1,0 +1,280 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Dynein — Execution and Extension in C#</title>
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<div class="page">
+
+<header class="masthead">
+  <img class="logo" src="Dynein.png" alt="" width="1024" height="1024">
+  <h1>Dynein <span>/</span> Execution and Extension in C#</h1>
+  <p class="tagline">Running graphs, task-specific nodes and types, and the file format</p>
+</header>
+
+<nav class="guide-nav" aria-label="Documentation">
+  <a href="index.html">Getting Started</a>
+  <a href="graphs.html">Using Graphs</a>
+  <a href="nodes.html">Node Reference</a>
+  <span aria-current="page">Execution and Extension in C#</span>
+  <a href="core-spec.html">Core Specification</a>
+  <a href="extension.ja.html" hreflang="ja" lang="ja">日本語</a>
+</nav>
+
+<div class="layout">
+<nav class="toc" aria-label="Table of contents">
+  <h2>On this page</h2>
+  <ol>
+    <li><a href="#run">Running graphs from C#</a></li>
+    <li><a href="#flowsets">Extending with Flow Sets</a></li>
+    <li><a href="#pipeline">From saving to execution</a></li>
+    <li><a href="#format"><code>.flow</code> format</a></li>
+    <li><a href="#layers">Layers</a></li>
+    <li><a href="#layout">Package layout</a></li>
+  </ol>
+</nav>
+
+<main>
+
+<h2 id="run">1. Running graphs from C#</h2>
+
+<p>For a GameObject in a scene, you can run graphs directly from the same <code>DyneinFlowRunner</code> used in the <a href="index.html#quickstart">quick start</a>.
+Set a slot's <code>Timing</code> to <code>Manual</code> to run that slot's graph whenever you choose.</p>
+
+<pre><code>// runner is an enabled DyneinFlowRunner, and asset is a runtime GraphRuntimeAsset.
+var execution = runner.RunGraph(asset);
+if (execution != null)
+{
+    var result = await execution.task;
+    Debug.Log(result.status);
+}</code></pre>
+
+<p><code>RunGraph</code> returns <code>null</code> if the component is disabled or compilation fails.
+Disabling the component during execution cancels all graphs started by that component.</p>
+
+<h3>Running without a component</h3>
+
+<p>Use <code>GraphRunner.Run</code> to manage the owner and cancellation yourself. In this example, <code>asset</code> is the runtime asset, <code>someObject</code> is the owner, and <code>cancellationToken</code> is the token used to stop execution.</p>
+
+<pre><code>var definition = GraphDefinitionCache.Get(asset, UnityFlowSet.registry);
+var context = new GraphContext { owner = someObject };
+var execution = GraphRunner.Run(definition, context, cancellationToken);
+GraphResult result = await execution.task;</code></pre>
+
+<p>These two examples use the <code>Dynein</code>, <code>Dynein.Unity</code> and <code>UnityEngine</code> namespaces. Place code containing <code>await</code> inside an async method.</p>
+
+<h3>Using C# objects from graphs</h3>
+
+<p>Graphs can read and write public fields and properties of C# objects by name.
+Implement <code>IGraphCallable</code> or register an invoker to make an object callable from a graph.
+This feature may be omitted when porting Dynein to another platform. See the Core Specification's <a href="core-spec.html#conformance">conformance levels</a> for details.</p>
+
+<h2 id="flowsets">2. Extending with Flow Sets</h2>
+
+<p>A <strong>Flow Set</strong> is one node registry plus one type system.
+It lets you add your own task-specific nodes and types without touching Core. In C#, provide one assembly for the runtime and another for the editor.</p>
+
+<p>The following example adds a custom type, <code>MyReferenceType</code>, and nodes from the same assembly as <code>MyFlowSet</code> to the <a href="nodes.html">standard and Unity nodes</a>.</p>
+
+<pre><code>using Dynein;
+using Dynein.Unity;
+
+public sealed class MyReferenceType { }
+
+public static class MyFlowSet
+{
+    public static GraphTypeSystem types { get; } = CreateTypes();
+    public static NodeRegistry registry { get; } = CreateRegistry();
+
+    static GraphTypeSystem CreateTypes()
+    {
+        var t = GraphTypeSystem.CreateStandard();
+        UnityFlowSet.RegisterUnityTypes(t);   // Add Unity types (optional)
+        t.RegisterType&lt;MyReferenceType&gt;("myType");
+        return t;
+    }
+
+    static NodeRegistry CreateRegistry()
+    {
+        var r = NodeRegistry.CreateWithStandardNodes(types);
+        UnityFlowSet.RegisterUnityNodes(r);   // Add Unity nodes (optional)
+        r.RegisterAssembly(typeof(MyFlowSet).Assembly);  // Register all [GraphNodeType] nodes
+        return r;
+    }
+}</code></pre>
+
+<p>On the authoring side, create a class derived from <code>Graph</code> with your own file extension and register an exporter for that graph type.
+In the same assembly as the graph type, define subclasses of the standard authoring nodes you want to include.</p>
+
+<p>Graph Toolkit's node library shows the nodes defined in the same assembly as the graph type.
+This lets you tailor the nodes available during authoring to the task at hand — for example, "Detect enemy", "Move" and "Attack" for an enemy behaviour graph, or "Open screen" and "Wait for input" for a UI flow.</p>
+
+<h3 id="assignment">Per-type assignment callbacks</h3>
+
+<p>Use <code>GraphTypeSystem.RegisterAssignment&lt;T&gt;()</code> to run C# code synchronously when a value is assigned to a graph variable whose declared type is T. Register it with the Flow Set's types rather than subscribing to each graph instance.</p>
+<pre><code>t.RegisterAssignment&lt;MoveRequest&gt;((context, name, previous, current) =&gt;
+{
+    previous?.Cancel();
+    current?.Start();
+});</code></pre>
+<p>For example, assign a movement request to a variable On Enter, then assign null On Exit, to start and stop movement in step with the graph's lifetime. Ordinary Set assignments, SetMember writes to graph members and CallWith arguments also trigger the callback.</p>
+<p>The callback runs immediately after the value is stored. Reassigning the same reference (or an equal value for a value type) does not trigger it. Types with a registered assignment callback use type conversion when needed. Values injected into a root context before execution, when the declared variable type is not yet known, do not trigger callbacks. Assignment callbacks do not implement automatic disposal or reference counting. If several variables share an object, manage this in the Flow Set.</p>
+
+<h3>Connecting the runtime and authoring sides</h3>
+
+<p>The standard <code>DyneinFlowRunner</code> uses the <code>UnityFlowSet</code> registry. To run a custom set, define a component like the following in the same runtime assembly and attach it to a GameObject.</p>
+
+<pre><code>using Dynein;
+
+public sealed class MyFlowRunner : GraphComponentBase
+{
+    protected override NodeRegistry registry =&gt; MyFlowSet.registry;
+}</code></pre>
+
+<p>On the authoring side, pass <code>MyFlowSet.types</code> to <code>FlowGraphExporter.Register</code> when registering the graph type.
+This ensures the authoring tools and runtime use the same type names. See <a href="../Unity/Authoring/UnityFlowGraph.cs"><code>UnityFlowGraph.cs</code></a> and <a href="../Unity/UnityFlowSet.cs"><code>UnityFlowSet.cs</code></a> for registration examples.</p>
+
+<h2 id="pipeline">3. From saving to execution</h2>
+
+<p>When you save a graph, the editor exports the information required for execution to a JSON <code>.flow</code> file.
+The runtime reads this file and executes the graph.</p>
+
+<ol>
+  <li><strong>Author and save</strong> — A <code>.flowgraph</code> or <code>.unityflowgraph</code> created in Graph Toolkit is automatically converted to <code>.flow</code> on save. You can convert it manually from the context menu as well.</li>
+  <li><strong>Import</strong> — Unity imports the <code>.flow</code> as a <code>GraphRuntimeAsset</code>.</li>
+  <li><strong>Compile</strong> — <code>GraphDefinition.Compile()</code> resolves node type names, converts literal types and detects cycles. <code>GraphDefinitionCache.Get()</code> shares the definition for the same asset and registry in a player build, but recompiles in the editor to reflect changes.</li>
+  <li><strong>Execute</strong> — <code>GraphRunner.Run()</code> creates a <code>GraphInstance</code> for each run. Use the returned <code>GraphExecution</code> to wait for completion and inspect the termination status (<code>Completed</code>, <code>Cancelled</code> or <code>Faulted</code>).</li>
+</ol>
+
+<p>A hand-written <code>.flow</code>, or one generated by a tool or language model, follows the same process from import onwards as a graph made with the editor.</p>
+
+<h2 id="format">4. The <code>.flow</code> format</h2>
+
+<p>A <code>.flow</code> is a UTF-8 JSON file. A node's <strong>index in the <code>nodes</code> array is its node number</strong>.
+The <code>next</code> array contains the destination for each execution output; <code>inputs</code> contains data inputs, keyed by port name.</p>
+
+<p>In this example, the variable <code>count</code> starts at 2 and is updated to 5 by adding 3.
+Node 2, <code>AddInt</code>, performs the calculation when node 1, <code>Set</code>, reads its input.</p>
+
+<pre><code>{
+  "format": 1,
+  "name": "Sample",
+  "entry": 0,
+  "variables": [
+    { "name": "count", "type": "int", "value": 2 }
+  ],
+  "nodes": [
+    { "type": "Start", "next": [1] },
+    { "type": "Set", "params": { "variable": "count" },
+      "inputs": { "value": { "node": 2, "port": 0 } }, "next": [-1] },
+    { "type": "AddInt",
+      "inputs": { "operands": [ { "var": "count" }, { "const": 3, "type": "int" } ] } }
+  ]
+}</code></pre>
+
+<div class="tablewrap">
+<table>
+  <caption>Three forms of data input</caption>
+  <thead>
+    <tr><th>Form</th><th>Syntax</th><th>Meaning</th></tr>
+  </thead>
+  <tbody>
+    <tr><td>Literal</td><td><code>{ "const": 3, "type": "int" }</code></td>
+        <td>The type is resolved at compile time. Format 1 supports <code>bool</code>, <code>int</code>, <code>float</code>, <code>string</code>, registered enums and value types registered for literal use.</td></tr>
+    <tr><td>Variable reference</td><td><code>{ "var": "count" }</code></td>
+        <td>Read the variable from the execution context, converting its type if necessary.</td></tr>
+    <tr><td>Node output</td><td><code>{ "node": 2, "port": 0 }</code></td>
+        <td>Read the value from the specified node output port. A data node is evaluated at this point.</td></tr>
+  </tbody>
+</table>
+</div>
+
+<p>See <a href="core-spec.html#format">Section 5 of the Core Specification</a> for the full syntax and semantics.</p>
+
+<h2 id="layers">5. Layers</h2>
+
+<p>Dynein is divided into four layers, each with its own responsibilities.</p>
+
+<div class="tablewrap">
+<table>
+  <thead>
+    <tr><th>Layer</th><th>Name</th><th>Role</th><th>Dependencies</th></tr>
+  </thead>
+  <tbody>
+    <tr><td>L0</td><td><strong>Core</strong></td>
+        <td>Defines the execution model, type system, standard nodes, object model and runtime format. Consists of a shared specification and language-specific implementations.</td>
+        <td>No dependency on other layers.</td></tr>
+    <tr><td>L1</td><td><strong>Flow Set</strong> + Extension Spec</td>
+        <td>Defines the unit of extension for task-specific nodes and types, and how to create it.</td>
+        <td>Core (Platform Module when needed).</td></tr>
+    <tr><td>L2</td><td><strong>Platform Module</strong></td>
+        <td>Provides the host adapter, platform-specific standard Flow Set and execution components.</td>
+        <td>Core.</td></tr>
+    <tr><td>L3</td><td><strong>Authoring</strong></td>
+        <td>Produces <code>.flow</code> files using a graph editor, a program, or another tool. JSON may also be written by hand.</td>
+        <td>The runtime format and the Flow Set being authored.</td></tr>
+  </tbody>
+</table>
+</div>
+
+<div class="note">
+  <span class="label">Separating authoring from execution</span>
+  <p><strong>The runtime never depends on Authoring.</strong>
+  The contracts shared between layers are the <code>.flow</code> format and the primitives supplied by the host (logging, scheduling, cancellation and asset resolution).</p>
+</div>
+
+<p>The assemblies in the Unity package correspond to the layers as follows.</p>
+
+<div class="tablewrap">
+<table>
+  <thead>
+    <tr><th>Assembly</th><th>Layer</th><th>Contents</th></tr>
+  </thead>
+  <tbody>
+    <tr><td><code>Dynein</code></td><td>Core</td>
+        <td>Execution model, type system, standard nodes, <code>.flow</code> format</td></tr>
+    <tr><td><code>Dynein.Unity</code></td><td>Platform Module</td>
+        <td>Unity host adapter, Unity nodes, <code>DyneinFlowRunner</code></td></tr>
+    <tr><td><code>Dynein.Authoring</code></td><td>Authoring</td>
+        <td>Graph Toolkit node UI, <code>.flow</code> exporter and importer</td></tr>
+    <tr><td><code>Dynein.Unity.Authoring</code></td><td>Authoring</td>
+        <td>Editor nodes for the Unity Flow Set</td></tr>
+  </tbody>
+</table>
+</div>
+
+<h2 id="layout">6. Package layout</h2>
+
+<div class="tablewrap">
+<table>
+  <thead>
+    <tr><th>Path</th><th>Contents</th></tr>
+  </thead>
+  <tbody>
+    <tr><td><code>Runtime/</code></td><td>Core runtime (<code>Dynein</code>)</td></tr>
+    <tr><td><code>Unity/</code></td><td>Unity Platform Module (<code>Dynein.Unity</code>)</td></tr>
+    <tr><td><code>Unity/Authoring/</code></td><td>Unity authoring nodes (<code>Dynein.Unity.Authoring</code>)</td></tr>
+    <tr><td><code>Authoring/</code></td><td>Graph Toolkit graph types, exporter, importer and asset creation tools (<code>Dynein.Authoring</code>)</td></tr>
+    <tr><td><code>Editor/Icons/</code></td><td>Asset icons</td></tr>
+    <tr><td><code>Documentation~/</code></td><td>Getting Started, Using Graphs, Node Reference, Execution and Extension in C#, Core Specification</td></tr>
+    <tr><td><code>Samples~/Basic/</code></td><td>A hand-written sample using variables, arithmetic and branching (<a href="../Samples~/Basic/Sample.flow"><code>Sample.flow</code></a>)</td></tr>
+  </tbody>
+</table>
+</div>
+
+<p>See <a href="core-spec.html#platform">Section 9 of the Core Specification</a> for the requirements for porting Dynein.</p>
+
+</main>
+</div>
+
+<footer class="pagefoot">
+  <span><a href="index.html">Dynein</a> · <a href="../README.md">README</a> · <a href="../CHANGELOG.md">Changelog</a></span>
+  <span><a href="../LICENSE.md">MIT License</a> · © 2026 Masahiro Nitta</span>
+</footer>
+
+</div>
+</body>
+</html>

@@ -1,0 +1,281 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Dynein — C# での実行と拡張</title>
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<div class="page">
+
+<header class="masthead">
+  <img class="logo" src="Dynein.png" alt="" width="1024" height="1024">
+  <h1>Dynein <span>／</span> C# での実行と拡張</h1>
+  <p class="tagline">グラフの実行、用途別のノードと型、ファイル形式</p>
+</header>
+
+<nav class="guide-nav" aria-label="ドキュメント">
+  <a href="index.ja.html">はじめに</a>
+  <a href="graphs.ja.html">グラフの使い方</a>
+  <a href="nodes.ja.html">ノードリファレンス</a>
+  <span aria-current="page">C# での実行と拡張</span>
+  <a href="core-spec.ja.html">コア仕様書</a>
+  <a href="extension.html" hreflang="en" lang="en">English</a>
+</nav>
+
+<div class="layout">
+<nav class="toc" aria-label="このページの目次">
+  <h2>このページの目次</h2>
+  <ol>
+    <li><a href="#run">C# から実行する</a></li>
+    <li><a href="#flowsets">Flow Set で拡張する</a></li>
+    <li><a href="#pipeline">保存から実行まで</a></li>
+    <li><a href="#format"><code>.flow</code> フォーマット</a></li>
+    <li><a href="#layers">層構造</a></li>
+    <li><a href="#layout">パッケージ構成</a></li>
+  </ol>
+</nav>
+
+<main>
+
+<h2 id="run">1. C# から実行する</h2>
+
+<p>シーン内の GameObject であれば、<a href="index.ja.html#quickstart">クイックスタート</a>と同じ <code>DyneinFlowRunner</code> から直接実行できます。
+スロットの <code>Timing</code> を <code>Manual</code> にすると、そのスロットのグラフを任意のタイミングで起動できます。</p>
+
+<pre><code>// runner は有効な DyneinFlowRunner、asset は実行用の GraphRuntimeAsset です。
+var execution = runner.RunGraph(asset);
+if (execution != null)
+{
+    var result = await execution.task;
+    Debug.Log(result.status);
+}</code></pre>
+
+<p>コンポーネントが無効な場合やコンパイルに失敗した場合、<code>RunGraph</code> は <code>null</code> を返します。
+実行中にコンポーネントを無効にすると、そのコンポーネントから起動したグラフはすべてキャンセルされます。</p>
+
+<h3>コンポーネントを使わずに実行する</h3>
+
+<p>実行主体やキャンセルのタイミングを自分で管理する場合は、<code>GraphRunner.Run</code> を使います。次の例では、<code>asset</code> が実行用アセット、<code>someObject</code> が実行主体、<code>cancellationToken</code> が実行を止めるためのトークンです。</p>
+
+<pre><code>var definition = GraphDefinitionCache.Get(asset, UnityFlowSet.registry);
+var context = new GraphContext { owner = someObject };
+var execution = GraphRunner.Run(definition, context, cancellationToken);
+GraphResult result = await execution.task;</code></pre>
+
+<p>二つの例では <code>Dynein</code>、<code>Dynein.Unity</code>、<code>UnityEngine</code> 名前空間を使います。<code>await</code> を含むコードは非同期メソッド内に記述してください。</p>
+
+<h3>グラフから C# オブジェクトを使う</h3>
+
+<p>C# オブジェクトの public フィールドやプロパティも名前で読み書きできます。
+<code>IGraphCallable</code> を実装するか、呼び出し処理（invoker）を登録すると、グラフからそのオブジェクトを呼び出せます。
+ほかの環境に移植する場合、この機能は省略できます。詳しくは<a href="core-spec.ja.html#conformance">コア仕様書の準拠レベル</a>をご覧ください。</p>
+
+<h2 id="flowsets">2. Flow Set で拡張する</h2>
+
+<p><strong>Flow Set</strong> は、ノードレジストリと型システムを一つずつ組み合わせたものです。
+Core に手を加えずに、用途に合わせて独自のノードや型を追加できます。C# では、ランタイム用とエディタ用のアセンブリを一つずつ用意します。</p>
+
+<p>次の例では、<a href="nodes.ja.html">標準ノードと Unity 用のノード</a>に、独自の型 <code>MyReferenceType</code> と、<code>MyFlowSet</code> と同じアセンブリにあるノードを追加します。</p>
+
+<pre><code>using Dynein;
+using Dynein.Unity;
+
+public sealed class MyReferenceType { }
+
+public static class MyFlowSet
+{
+    public static GraphTypeSystem types { get; } = CreateTypes();
+    public static NodeRegistry registry { get; } = CreateRegistry();
+
+    static GraphTypeSystem CreateTypes()
+    {
+        var t = GraphTypeSystem.CreateStandard();
+        UnityFlowSet.RegisterUnityTypes(t);   // Unity 用の型を追加します（任意）
+        t.RegisterType&lt;MyReferenceType&gt;("myType");
+        return t;
+    }
+
+    static NodeRegistry CreateRegistry()
+    {
+        var r = NodeRegistry.CreateWithStandardNodes(types);
+        UnityFlowSet.RegisterUnityNodes(r);   // Unity 用のノードを追加します（任意）
+        r.RegisterAssembly(typeof(MyFlowSet).Assembly);  // [GraphNodeType] のノードを一括登録します
+        return r;
+    }
+}</code></pre>
+
+<p>エディタ側では、独自の拡張子を持つ <code>Graph</code> の派生クラスを作り、そのグラフ型にエクスポータを登録します。
+次に、使いたい標準エディタノードを継承したクラスを、グラフ型と同じアセンブリに用意します。</p>
+
+<p>Graph Toolkit のノードライブラリには、グラフ型と同じアセンブリにあるノードが表示されます。
+たとえば、敵の挙動用のグラフでは「索敵」「移動」「攻撃」、UI 用のグラフでは「画面を開く」「入力を待つ」のように、編集時に選べるノードを用途に合わせて絞れます。</p>
+
+<h3 id="assignment">型ごとの代入通知</h3>
+
+<p><code>GraphTypeSystem.RegisterAssignment&lt;T&gt;()</code> を使うと、宣言型 T のグラフ変数に値が代入されたとき、C# 側で同期的に処理できます。グラフインスタンスごとに購読する必要はなく、Flow Set の型登録と一緒に設定します。</p>
+<pre><code>t.RegisterAssignment&lt;MoveRequest&gt;((context, name, previous, current) =&gt;
+{
+    previous?.Cancel();
+    current?.Start();
+});</code></pre>
+<p>例えば、On Enter で移動要求を変数に代入し、On Exit で null を代入すると、グラフの実行期間に合わせて移動を開始・終了できます。通常の Set、グラフメンバへの SetMember や CallWith でも通知されます。</p>
+<p>通知は格納直後に行われ、同じ参照（値型は等しい値）の再代入では呼ばれません。通知を登録した型では、必要に応じて型変換を行います。実行前にまだ変数の宣言型が分からないルートコンテキストへの注入は通知対象外です。代入通知は自動解放や参照カウントではないので、同じオブジェクトを複数の変数で共有する場合は用途セット側で管理してください。</p>
+
+<h3>実行側と編集側を対応させる</h3>
+
+<p>標準の <code>DyneinFlowRunner</code> は <code>UnityFlowSet</code> のレジストリを使います。独自のセットで実行する場合は、同じランタイム用アセンブリに次のようなコンポーネントを用意し、GameObject に追加します。</p>
+
+<pre><code>using Dynein;
+
+public sealed class MyFlowRunner : GraphComponentBase
+{
+    protected override NodeRegistry registry =&gt; MyFlowSet.registry;
+}</code></pre>
+
+<p>エディタ側では、グラフ型を登録するときに <code>MyFlowSet.types</code> を <code>FlowGraphExporter.Register</code> に渡します。
+編集時と実行時で同じ型名を使えるようにするためです。具体的な登録例は <a href="../Unity/Authoring/UnityFlowGraph.cs"><code>UnityFlowGraph.cs</code></a> と <a href="../Unity/UnityFlowSet.cs"><code>UnityFlowSet.cs</code></a> をご覧ください。</p>
+
+<h2 id="pipeline">3. 保存から実行まで</h2>
+
+<p>グラフを保存すると、エディタは実行に必要な情報を JSON 形式の <code>.flow</code> ファイルに書き出します。
+ランタイムはこのファイルを読み込んでグラフを実行します。</p>
+
+<ol>
+  <li><strong>編集と保存</strong>　Graph Toolkit で作成した <code>.flowgraph</code> または <code>.unityflowgraph</code> は、保存時に自動で <code>.flow</code> に変換されます。右クリックメニューから手動で変換することもできます。</li>
+  <li><strong>読み込み</strong>　Unity は <code>.flow</code> を <code>GraphRuntimeAsset</code> として取り込みます。</li>
+  <li><strong>コンパイル</strong>　<code>GraphDefinition.Compile()</code> でノードの型名を解決し、リテラルの型変換と循環の検出を行います。<code>GraphDefinitionCache.Get()</code> は、プレイヤーでは同じアセットとレジストリの組み合わせで定義を共有し、エディタでは編集を反映するために毎回コンパイルします。</li>
+  <li><strong>実行</strong>　<code>GraphRunner.Run()</code> は実行ごとに <code>GraphInstance</code> を生成します。戻り値の <code>GraphExecution</code> を使って完了を待ち、終了理由（<code>Completed</code>、<code>Cancelled</code>、<code>Faulted</code>）を確認できます。</li>
+</ol>
+
+<p>手書きの <code>.flow</code> や、ツールや言語モデルが生成した <code>.flow</code> も、読み込み以降はエディタで作ったものと同じ手順で実行できます。</p>
+
+<h2 id="format">4. <code>.flow</code> フォーマット</h2>
+
+<p><code>.flow</code> は UTF-8 の JSON ファイルです。<code>nodes</code> 配列の<strong>インデックスがそのままノード番号</strong>になります。
+実行出力ごとの遷移先は <code>next</code> 配列に、データ入力はポート名をキーとして <code>inputs</code> に記述します。</p>
+
+<p>次の例では、初期値が 2 の変数 <code>count</code> に 3 を加えて 5 に更新します。
+ノード 1 の <code>Set</code> が入力を読み取るときに、ノード 2 の <code>AddInt</code> が計算を行います。</p>
+
+<pre><code>{
+  "format": 1,
+  "name": "Sample",
+  "entry": 0,
+  "variables": [
+    { "name": "count", "type": "int", "value": 2 }
+  ],
+  "nodes": [
+    { "type": "Start", "next": [1] },
+    { "type": "Set", "params": { "variable": "count" },
+      "inputs": { "value": { "node": 2, "port": 0 } }, "next": [-1] },
+    { "type": "AddInt",
+      "inputs": { "operands": [ { "var": "count" }, { "const": 3, "type": "int" } ] } }
+  ]
+}</code></pre>
+
+<div class="tablewrap">
+<table>
+  <caption>データ入力の3形態</caption>
+  <thead>
+    <tr><th>形態</th><th>構文</th><th>意味</th></tr>
+  </thead>
+  <tbody>
+    <tr><td>リテラル</td><td><code>{ "const": 3, "type": "int" }</code></td>
+        <td>型はコンパイル時に確定します。format 1 では <code>bool</code>、<code>int</code>、<code>float</code>、<code>string</code> のほか、登録済みの列挙型やリテラル用に登録した値型を使えます。</td></tr>
+    <tr><td>変数参照</td><td><code>{ "var": "count" }</code></td>
+        <td>実行コンテキストから変数の値を読み取り、必要に応じて型を変換します。</td></tr>
+    <tr><td>ノード出力</td><td><code>{ "node": 2, "port": 0 }</code></td>
+        <td>指定したノードの出力ポートから値を読み取ります。データノードの場合はこの時点で評価します。</td></tr>
+  </tbody>
+</table>
+</div>
+
+<p>構文と各項目の詳しい意味は、<a href="core-spec.ja.html#format">コア仕様書の第5章</a>をご覧ください。</p>
+
+<h2 id="layers">5. 層構造</h2>
+
+<p>Dynein の仕組みは、役割に応じて4つの層に分かれています。</p>
+
+<div class="tablewrap">
+<table>
+  <thead>
+    <tr><th>層</th><th>名称</th><th>役割</th><th>依存先</th></tr>
+  </thead>
+  <tbody>
+    <tr><td>L0</td><td><strong>Core</strong></td>
+        <td>実行モデル、型システム、標準ノード、オブジェクトモデル、実行用フォーマットを定めます。共通の仕様と言語ごとの実装に分かれます。</td>
+        <td>ほかの層への依存はありません。</td></tr>
+    <tr><td>L1</td><td><strong>Flow Set</strong> + Extension Spec</td>
+        <td>用途ごとにノードや型を拡張する単位と、その作り方を定めます。</td>
+        <td>Core（必要に応じて Platform Module）</td></tr>
+    <tr><td>L2</td><td><strong>Platform Module</strong></td>
+        <td>ホストアダプタ、各環境の標準 Flow Set、実行コンポーネントを提供します。</td>
+        <td>Core</td></tr>
+    <tr><td>L3</td><td><strong>Authoring</strong></td>
+        <td>グラフエディタやプログラムなどを使って <code>.flow</code> を作成します。JSON を直接書くこともできます。</td>
+        <td>フォーマットと編集対象の Flow Set</td></tr>
+  </tbody>
+</table>
+</div>
+
+<div class="note">
+  <span class="label">編集と実行の分離</span>
+  <p><strong>ランタイムは Authoring に依存しません。</strong>
+  各層の間で共有する取り決めは、<code>.flow</code> のフォーマットと、ホストが提供する基本機能（ログ出力、スケジューリング、キャンセル、アセットの解決）です。</p>
+</div>
+
+<p>Unity 向けパッケージの各アセンブリは、次の層に対応します。</p>
+
+<div class="tablewrap">
+<table>
+  <thead>
+    <tr><th>アセンブリ</th><th>層</th><th>内容</th></tr>
+  </thead>
+  <tbody>
+    <tr><td><code>Dynein</code></td><td>Core</td>
+        <td>実行モデル・型システム・標準ノード・<code>.flow</code> フォーマット</td></tr>
+    <tr><td><code>Dynein.Unity</code></td><td>Platform Module</td>
+        <td>Unity ホストアダプタ・Unity ノード群・<code>DyneinFlowRunner</code></td></tr>
+    <tr><td><code>Dynein.Authoring</code></td><td>Authoring</td>
+        <td>Graph Toolkit のノード UI・<code>.flow</code> エクスポータ・
+        インポータ</td></tr>
+    <tr><td><code>Dynein.Unity.Authoring</code></td><td>Authoring</td>
+        <td>Unity 用途セットのエディタノード</td></tr>
+  </tbody>
+</table>
+</div>
+
+<h2 id="layout">6. パッケージ構成</h2>
+
+<div class="tablewrap">
+<table>
+  <thead>
+    <tr><th>パス</th><th>内容</th></tr>
+  </thead>
+  <tbody>
+    <tr><td><code>Runtime/</code></td><td>コアランタイム（<code>Dynein</code>）</td></tr>
+    <tr><td><code>Unity/</code></td><td>Unity Platform Module（<code>Dynein.Unity</code>）</td></tr>
+    <tr><td><code>Unity/Authoring/</code></td><td>Unity 用のエディタノード（<code>Dynein.Unity.Authoring</code>）</td></tr>
+    <tr><td><code>Authoring/</code></td><td>Graph Toolkit 用のグラフ型、エクスポータ、インポータ、アセット作成機能（<code>Dynein.Authoring</code>）</td></tr>
+    <tr><td><code>Editor/Icons/</code></td><td>アセットのアイコン</td></tr>
+    <tr><td><code>Documentation~/</code></td><td>はじめに、グラフの使い方、ノードリファレンス、C# での実行と拡張、コア仕様書</td></tr>
+    <tr><td><code>Samples~/Basic/</code></td><td>変数、算術演算、条件分岐を使った手書きのサンプル（<a href="../Samples~/Basic/Sample.flow"><code>Sample.flow</code></a>）</td></tr>
+  </tbody>
+</table>
+</div>
+
+<p>移植に必要な機能は<a href="core-spec.ja.html#platform">コア仕様書の第9章</a>にまとめています。</p>
+
+</main>
+</div>
+
+<footer class="pagefoot">
+  <span><a href="index.ja.html">Dynein</a> · <a href="../README.ja.md">README</a> · <a href="../CHANGELOG.ja.md">変更履歴</a></span>
+  <span><a href="../LICENSE.md">MIT License</a> · © 2026 Masahiro Nitta</span>
+</footer>
+
+</div>
+</body>
+</html>

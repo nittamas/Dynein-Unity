@@ -1,0 +1,28 @@
+{
+  "name": "com.tankenworks.dynein",
+  "version": "0.1.0",
+  "displayName": "Dynein",
+  "description": "A node-graph behaviour runtime. Dynein executes behaviour authored as node graphs, stepping from node to node and carrying data along the way. Graphs are compiled to a portable text format (.flow) that is independent of any particular editor, so the runtime, the format and the authoring tool can evolve separately.",
+  "unity": "6000.7",
+  "author": {
+    "name": "Masahiro Nitta",
+    "email": "nittamas@gmail.com",
+    "url": "https://github.com/nittamas"
+  },
+  "license": "MIT",
+  "keywords": [
+    "node graph",
+    "visual scripting",
+    "behaviour",
+    "flow",
+    "runtime",
+    "graph toolkit"
+  ],
+  "samples": [
+    {
+      "displayName": "Basic",
+      "description": "A hand-written .flow showing variables, arithmetic and branching.",
+      "path": "Samples~/Basic"
+    }
+  ]
+}

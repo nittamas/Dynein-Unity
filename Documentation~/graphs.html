@@ -1,0 +1,236 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Dynein — Using Graphs</title>
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<div class="page">
+
+<header class="masthead">
+  <img class="logo" src="Dynein.png" alt="" width="1024" height="1024">
+  <h1>Dynein <span>/</span> Using Graphs</h1>
+  <p class="tagline">Execution order, passing values, subgraphs and concurrency</p>
+</header>
+
+<nav class="guide-nav" aria-label="Documentation">
+  <a href="index.html">Getting Started</a>
+  <span aria-current="page">Using Graphs</span>
+  <a href="nodes.html">Node Reference</a>
+  <a href="extension.html">Execution and Extension in C#</a>
+  <a href="core-spec.html">Core Specification</a>
+  <a href="graphs.ja.html" hreflang="ja" lang="ja">日本語</a>
+</nav>
+
+<div class="layout">
+<nav class="toc" aria-label="Table of contents">
+  <h2>On this page</h2>
+  <ol>
+    <li><a href="#execution">Execution order and passing values</a></li>
+    <li><a href="#objects">Calling subgraphs</a></li>
+    <li><a href="#race">Interrupting behaviour with Race</a></li>
+    <li><a href="#cancel">Stopping execution</a></li>
+    <li><a href="#unity">Unity objects and values</a></li>
+    <li><a href="#nodes">What to read next</a></li>
+  </ol>
+</nav>
+
+<main>
+
+<h2 id="execution">1. Execution order and passing values</h2>
+
+<p>Let's modify the <code>HideCube</code> graph from the <a href="index.html#quickstart">quick start</a> so that the Cube disappears after a random delay of one to five seconds.</p>
+
+<ol>
+  <li>Open the authoring asset <code>HideCube.unityflowgraph</code> and add one <code>Random</code> node.</li>
+  <li>Change <code>Type</code> to <code>Float</code>, set <code>min</code> to <code>1</code>, and set <code>max</code> to <code>5</code>.</li>
+  <li>Connect the <code>out</code> of <code>Random</code> to the <code>seconds</code> of <code>Wait</code> and save the graph. Leave the original three nodes connected as before.</li>
+</ol>
+
+<!-- Screenshot 4 (optional): Keep the original three nodes in the same positions and show the connection from Random to Wait.seconds.
+<figure>
+  <img src="hide-cube-random.png" alt="The execution connections between Start, Wait and SetActive, and the data connection from Random to Wait's seconds">
+  <figcaption>Random is evaluated when Wait reads its delay.</figcaption>
+</figure>
+-->
+
+<p>When the Cube disappears in Play mode, try reactivating it. The delay is chosen each time <code>Wait</code> starts. It does not change from frame to frame while the node is waiting.</p>
+
+<h3>Two kinds of node</h3>
+
+<p><strong>Flow nodes</strong> execute in the order defined by their execution pin connections. Even an action that takes time, such as <code>Wait</code>, finishes before execution moves to the next node.
+<strong>Data nodes</strong> calculate values when a flow node reads its inputs.</p>
+
+<p>In this example, <code>Random</code> is a data node. Evaluation results are <strong>not cached</strong>. If both <code>Log</code> and <code>Wait</code> read the same output, each gets a separate random draw. To log the actual delay, use <code>Set</code> to store the value in a variable once, then read that variable from both nodes.</p>
+
+<div class="tablewrap">
+<table>
+  <thead>
+    <tr><th>Property</th><th>Flow node</th><th>Data node</th></tr>
+  </thead>
+  <tbody>
+    <tr><td>Execution pins</td><td>Yes</td><td>No</td></tr>
+    <tr><td>When it runs</td><td>When control passes from the previous node</td>
+        <td>When a flow node reads an input (pull evaluation)</td></tr>
+    <tr><td>Duration</td><td>Can span multiple frames.</td><td>Must finish synchronously.</td></tr>
+    <tr><td>Side effects</td><td>May modify variables and other state.</td><td>Should generally be free of side effects.</td></tr>
+    <tr><td>Examples</td><td><code>Start</code> / <code>Log</code> / <code>Wait</code> /
+        <code>If</code> / <code>Set</code> / <code>Call</code></td>
+        <td><code>Add</code> / <code>Greater</code> / <code>Not</code> /
+        <code>GetMember</code></td></tr>
+  </tbody>
+</table>
+</div>
+<p>Circular connections between data nodes cause a compile error.</p>
+
+<h3>Variables and initialisation</h3>
+
+<p>Declare a variable in the Blackboard and place a variable node in the graph to pass its current value to data inputs. Use the <code>Set</code> node to assign a value to a variable during execution.</p>
+
+<p>Blackboard default values are applied when an instance is created (for a root graph, when an unset variable is encountered at the start of execution). To assign a calculated value at the beginning or end of a run, put a variable node in Graph Toolkit's Set mode and choose <strong>Timing</strong> from its context menu.</p>
+<ul>
+  <li><strong>On Enter</strong> (default): Each time the graph runs, assigns the value before the first flow node executes.</li>
+  <li><strong>On Exit</strong>: Assigns the value whether the graph completes normally, is cancelled, or stops because of an exception. For reference types without a literal input field, leaving Value unconnected assigns null.</li>
+</ul>
+<p>Each variable may have one Set-mode node for On Enter and one for On Exit. Value can receive a data node's output, a constant, or a variable. Expressions with the same timing are evaluated in Blackboard declaration order. On Enter assignments also overwrite values supplied in advance, such as through CallWith. Other members retain their values across runs.</p>
+<p>By registering a <a href="extension.html#assignment">per-type assignment callback</a> in a Flow Set, an On Exit assignment can trigger C# code to release a movement or look-at request, for example. Race waits for the interrupted graph's exit processing to finish before moving on.</p>
+
+<h2 id="objects">2. Calling subgraphs</h2>
+
+<p>A graph called from another graph, such as the attack behaviour, is called a subgraph. Choose how to call it based on when you want the next action to begin.</p>
+
+<ul>
+  <li>To <strong>move on after the attack finishes</strong>, call it with <code>Call</code>.</li>
+  <li>To <strong>continue with other actions during the attack</strong>, start it with <code>Spawn</code>. Use <code>Join</code> to wait for it later.</li>
+  <li>To <strong>interrupt the attack when hit</strong>, run the attack and hit detection concurrently with <a href="#race"><code>Race</code></a>.</li>
+</ul>
+
+<h3>Reusing a graph</h3>
+
+<p>A subgraph is treated as a <strong>type</strong>. Its variable declarations are its members, and its flow is the body.
+Combine behaviours by holding other graphs as members and delegating work to them. There is no inheritance.</p>
+
+<p>Assign a subgraph asset to a <code>GraphRuntimeAsset</code> variable in the Blackboard. When the graph is initialised, an instance of that subgraph (<code>GraphObject</code>) is automatically created and stored in the variable. Nested subgraphs are instantiated in the same way. Cyclic automatic instantiation is an error.
+Pass this variable to <code>Call</code>, <code>Spawn</code> or <code>Race</code> to run the same instance.
+<code>GetMembers</code> also reads the values of this instance's members.</p>
+
+<h3>Passing values between graphs</h3>
+
+<p>Write arguments to the callee's members, then read results back from its members after <code>Call</code> finishes. <code>CallWith</code> lets you pass values and call the graph with a single node.
+There is no implicit <code>this</code> referring to the parent graph. To access the parent from a child graph, pass the parent's instance explicitly as a member.</p>
+
+<h2 id="race">3. Interrupting behaviour with Race</h2>
+
+<p>In the <a href="index.html#what">enemy attack example</a>, make the attack behaviour and hit detection separate subgraphs. The hit-detection graph waits until the enemy takes a hit, then finishes.</p>
+
+<p>For this example, declare two <code>GraphRuntimeAsset</code> variables in the root graph's Blackboard, and assign the corresponding <code>.flow</code> assets as their default values. Connect the two variables to the inputs of <code>Race</code>.</p>
+
+<div class="tablewrap">
+<table>
+  <thead>
+    <tr><th>Input</th><th>What finishes first</th><th>Output</th><th>Next action</th></tr>
+  </thead>
+  <tbody>
+    <tr><td><code>Target 1</code></td><td>Attack behaviour</td><td><code>Finished 1</code></td><td>Move on to the next action.</td></tr>
+    <tr><td><code>Target 2</code></td><td>Hit detection</td><td><code>Finished 2</code></td><td>Start the stagger behaviour.</td></tr>
+  </tbody>
+</table>
+</div>
+
+<p>In either case, <code>Race</code> requests cancellation of the remaining participants and waits until they have stopped before proceeding.</p>
+
+<p><code>Race</code> checks for graph completion at the end of each frame. If multiple graphs have finished by the same end-of-frame check, the one with the lowest input number wins.
+If you want the hit reaction to take priority when the two sides hit each other, connect hit detection to <code>Target 1</code> and swap the corresponding outputs.</p>
+
+<details>
+  <summary>Try branching with standard nodes alone</summary>
+  <p>Before implementing attacks and hit reactions, try two graphs with different delays.</p>
+  <ol>
+    <li>Create two graphs containing only <code>Start</code> and <code>Wait</code>. Set one delay to three seconds and the other to one second, then save both.</li>
+    <li>In the calling graph, connect <code>Start</code> to <code>Race</code>. Follow the procedure above to assign the three-second graph to <code>Target 1</code> and the one-second graph to <code>Target 2</code>.</li>
+    <li>Connect a <code>Log</code> to each of the two <code>Finished</code> outputs and give them distinct messages. Save the calling graph and run its <code>.flow</code> with <code>DyneinFlowRunner</code>.</li>
+  </ol>
+  <p>After about one second, only the message for <code>Finished 2</code> appears. Change both delays to one second so they finish in the same frame; this time, only the message for <code>Finished 1</code> appears.</p>
+</details>
+
+<h2 id="cancel">4. Stopping execution</h2>
+
+<p>Deactivate the Cube while it is waiting, and the entire graph running on the component stops. If instead you want to stop only the attack and allow the enemy to continue its behaviour, cancel the attack subgraph.</p>
+
+<div class="tablewrap">
+<table>
+  <thead>
+    <tr><th>Kind</th><th>Trigger</th><th>Scope</th></tr>
+  </thead>
+  <tbody>
+    <tr>
+      <td>Host cancellation</td>
+      <td>Disabling the component, deactivating the GameObject, <code>GraphExecution.Stop()</code></td>
+      <td>Stops the entire graph execution. Cancellation propagates to called flows.</td>
+    </tr>
+    <tr>
+      <td>Branch cancellation</td>
+      <td>The <code>Cancel</code> node, <code>GraphObject.CancelFlow()</code></td>
+      <td>Stops the specified subgraph instance and its child flows. The caller waiting for completion continues.</td>
+    </tr>
+  </tbody>
+</table>
+</div>
+
+<p>Running a cancelled flow again starts it from the beginning. Member values are retained on the same instance, but variables with On Enter assignments are assigned again.
+To resume from a particular point, record progress in a member and branch based on that value at the start of the flow.</p>
+
+<h3>Handling errors and infinite loops</h3>
+
+<ul>
+  <li>If an object operation encounters an unresolved type, a null input or a missing member, it generally <strong>logs a warning and continues</strong>. If an input cannot be read, the reader's default value is used.</li>
+  <li>Most warnings for invalid inputs are emitted only once per node instance. Some warnings, such as division by zero, are emitted on each evaluation.</li>
+  <li>If a node throws an exception, that graph execution ends as <code>Faulted</code>. The calling graph continues.</li>
+  <li>Control is returned to the host after every 64 flow-node executions so a synchronous loop cannot monopolise a frame.</li>
+</ul>
+
+<h2 id="unity">5. Unity objects and values</h2>
+
+<h3>Specifying a target</h3>
+
+<p>For nodes such as <code>GetComponent</code> and <code>GetPosition</code>, leaving the <code>target</code> port unconnected uses the graph's <code>owner</code>.
+When running with <code>DyneinFlowRunner</code>, the operation is based on the GameObject to which the component is attached.
+<code>Destroy</code> requires an explicit target to avoid accidentally destroying the owner.</p>
+
+<h3>Working with vectors and Quaternions</h3>
+
+<p>The Unity Flow Set allows vectors and Quaternions to be entered directly into ports and variables.
+For example, a Vector3 is exported as <code>{"x":1,"y":2,"z":3}</code>. A value-type variable without an explicit initial value starts with all components set to zero.</p>
+
+<p>To change only the height of an existing vector, connect the original vector to <code>base</code> on <code>Make</code> and connect the new value to <code>y</code>.
+<code>x</code> and <code>z</code> retain their original values. Use <code>GetMember</code> to read individual members.</p>
+
+<h3>Automatic type detection on connection</h3>
+
+<p>Many nodes that support multiple types have <code>Type</code> set to <code>Auto</code> by default.
+The type is inferred from the value connected to an input, and the inferred type is saved on the node. It is retained when the graph is reopened.
+To change the type, set <code>Type</code> explicitly, or leave it on <code>Auto</code> and reconnect a value of a different type.</p>
+
+<p><code>GetMember</code> determines its output type from the connected object and selected member.
+If <code>Type</code> on <code>Make</code> is blank and a registered value type is connected to <code>base</code>, the type name is filled in automatically.</p>
+
+<h2 id="nodes">6. What to read next</h2>
+
+<ul>
+  <li id="object-nodes">The <a href="nodes.html">Node Reference</a> lists standard nodes, their uses, settings and main inputs and outputs, including <a href="nodes.html#subgraphs">nodes for subgraphs and concurrency</a>.</li>
+  <li><a href="extension.html">Execution and Extension in C#</a> describes how to add nodes and types tailored to your project.</li>
+</ul>
+
+</main>
+</div>
+
+<footer class="pagefoot">
+  <span><a href="index.html">Dynein</a> · <a href="../README.md">README</a> · <a href="../CHANGELOG.md">Changelog</a></span>
+  <span><a href="../LICENSE.md">MIT License</a> · © 2026 Masahiro Nitta</span>
+</footer>
+
+</div>
+</body>
+</html>

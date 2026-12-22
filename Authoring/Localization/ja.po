@@ -1,0 +1,336 @@
+msgid ""
+msgstr ""
+"Language: ja\n"
+"MIME-Version: 1.0\n"
+"Content-Type: text/plain; charset=UTF-8\n"
+"Content-Transfer-Encoding: 8bit\n"
+
+msgid " [Missing / Changed]"
+msgstr " [削除 / 型変更]"
+
+msgid " [Review: Reselect value]"
+msgstr " [再設定: 値を選び直す]"
+
+msgid "\"{0}\" is not a registered value type"
+msgstr "\"{0}\" は登録された値型ではありません"
+
+msgid "Assets"
+msgstr "アセット"
+
+msgid "Assets/Create/Dynein/Flow Graph"
+msgstr "アセット/作成/Dynein/フローグラフ"
+
+msgid "Assets/Dynein/Convert To Runtime Data"
+msgstr "アセット/Dynein/ランタイムデータに変換"
+
+msgid "Create"
+msgstr "作成"
+
+msgid "Blackboard"
+msgstr "ブラックボード"
+
+msgid "Cannot load the authoring graph"
+msgstr "編集グラフを読み込めません"
+
+msgid "Cannot resolve the type of variable \"{0}\" (moved, renamed, or deleted). Add [MovedFrom] to the type or recreate the variable"
+msgstr "変数 \"{0}\" の型を解決できません(型の移動・改名・削除)。型に [MovedFrom] を付けるか、変数を作り直してください"
+
+msgid "Change Count"
+msgstr "Count を変更"
+
+msgid "Connect a concrete type. Specify Subgraph Schema only when the subgraph type cannot be inferred"
+msgstr "具体型を接続してください。サブグラフ型を自動判定できない場合だけ Subgraph Schema を指定します"
+
+msgid "Connect an instance to object, not a graph definition or asset"
+msgstr "object にはグラフ定義・アセットではなくインスタンスを接続してください"
+
+msgid "Convert To Runtime Data"
+msgstr "ランタイムデータに変換"
+
+msgid "Convert To Runtime Data (.flow)"
+msgstr "ランタイムデータ (.flow) に変換"
+
+msgid "Decrease Count by one"
+msgstr "Count を1つ減らす"
+
+msgid "Disconnect the port"
+msgstr "接続を外してください"
+
+msgid "Dynein: {0} (this warning will not be repeated): {1}"
+msgstr "Dynein: {0}(以後この警告は出しません): {1}"
+
+msgid "Dynein: {0}: {1} ({2})"
+msgstr "Dynein: {0}: {1} ({2})"
+
+msgid "Dynein: {0}: Cannot convert {3} to member \"{1}\" ({2}) ({4})"
+msgstr "Dynein: {0}: メンバ \"{1}\" ({2}) へ {3} を変換できません ({4})"
+
+msgid "Dynein: {0}: Cannot convert member \"{1}\" ({2}) to output type {3} ({4})"
+msgstr "Dynein: {0}: メンバ \"{1}\" ({2}) を出力型 {3} に変換できません ({4})"
+
+msgid "Dynein: {0}: Failed to update the input constant type. Check Graph Toolkit compatibility ({1})"
+msgstr "Dynein: {0}: 入力の定数型を更新できません。GTK との互換性を確認してください ({1})"
+
+msgid "Dynein: {0}: Failed to update Type to the effective type ({1})"
+msgstr "Dynein: {0}: Type 欄を実効型へ更新できません ({1})"
+
+msgid "Dynein: {0}: Member is not specified ({1})"
+msgstr "Dynein: {0}: Member が未指定です ({1})"
+
+msgid "Dynein: {0}: No public member \"{2}\" found on {1} (checked against the static connection type; works if the runtime type has the member) ({3})"
+msgstr "Dynein: {0}: {1} に public メンバ \"{2}\" が見つかりません(接続の静的型による検査。実行時の型にあれば動作します) ({3})"
+
+msgid "Dynein: {0}: SetMember cannot write to a struct ({1}); only Get is supported ({2})"
+msgstr "Dynein: {0}: struct ({1}) へは SetMember できません(Get のみ対応) ({2})"
+
+msgid "Dynein: {0}: Type is unresolved. Connect int / float or specify Type. Exporting as Int ({1})"
+msgstr "Dynein: {0}: Type が未確定です(int / float を接続するか Type を指定。Int として出力します) ({1})"
+
+msgid "Dynein: {0}. Conversion aborted (.flow was not updated) ({1})"
+msgstr "Dynein: {0}。変換を中止しました(.flow は更新していません) ({1})"
+
+msgid "Dynein: {0}.{1}: Type mismatch between {2} and {3} ({4})"
+msgstr "Dynein: {0}.{1}: {2} と {3} の型が一致しません ({4})"
+
+msgid "Dynein: Automatic type adaptation failed ({0})"
+msgstr "Dynein: 型自動適応に失敗しました({0})"
+
+msgid "Dynein: CallWith: The value port for argument \"{0}\" is not connected; the argument will not be passed ({1})"
+msgstr "Dynein: CallWith: 引数 \"{0}\" の値ポートが未接続です(この引数は渡されません) ({1})"
+
+msgid "Dynein: Cannot convert a graph without a Start node: {0}"
+msgstr "Dynein: Start ノードがないため変換できません: {0}"
+
+msgid "Dynein: Cannot export the value of {0} ({1}). Type {2} has no registered literal and will start at zero (register it with GraphTypeSystem.RegisterLiteral or construct it with Make) ({3})"
+msgstr "Dynein: {0} の値 ({1}) は書き出せません。型 {2} はリテラル未登録のため 0 で始まります(GraphTypeSystem.RegisterLiteral で登録するか、Make ノードで作ってください) ({3})"
+
+msgid "Dynein: Cannot find imported subgraph \"{0}\" ({1}). If it was moved or renamed, reconvert the original graph"
+msgstr "Dynein: imports のサブグラフが見つかりません: \"{0}\" ({1})。移動・リネームした場合は元のグラフを再変換してください"
+
+msgid "Dynein: Cannot find the .flow asset for subgraph \"{0}\". Convert the subgraph first; until then, runtime resolution depends on the host's graphTypes ({1})"
+msgstr "Dynein: サブグラフ \"{0}\" の .flow アセットが見つかりません(サブグラフ側を先に変換してください。それまで実行時はホストの graphTypes 頼みになります) ({1})"
+
+msgid "Dynein: Cannot load graph: {0}"
+msgstr "Dynein: グラフを読み込めません: {0}"
+
+msgid "Dynein: Cannot resolve output port index for \"{0}\""
+msgstr "Dynein: 出力ポート \"{0}\" の番号を解決できませんでした"
+
+msgid "Dynein: Cannot resolve the connection to input \"{0}\"; using its embedded value ({1})"
+msgstr "Dynein: 入力 \"{0}\" の接続先を解決できないため、埋め込み値を使います ({1})"
+
+msgid "Dynein: Converted: {0}"
+msgstr "Dynein: 変換しました: {0}"
+
+msgid "Dynein: Could not immediately update the graph view after type adaptation. Move a node to refresh the view ({0}: {1})"
+msgstr "Dynein: 型の自動適応をグラフ表示へ即時反映できませんでした。ノードを動かすと反映されます({0}: {1})"
+
+msgid "Dynein: Equal: Type is unresolved. Connect an input or specify Type. Exporting as an Object comparison ({0})"
+msgstr "Dynein: Equal: Type が未確定です(入力を接続するか Type を指定。Object 比較として出力します) ({0})"
+
+msgid "Dynein: Execution port \"{0}\" connects to a node that is not exported; treating it as disconnected ({1})"
+msgstr "Dynein: 実行ポート \"{0}\" の接続先が変換対象外のため切断扱いにしました ({1})"
+
+msgid "Dynein: Failed to create graph asset: {0}"
+msgstr "Dynein: グラフアセットを作成できませんでした: {0}"
+
+msgid "Dynein: Failed to place the Start node automatically ({0}). Add a Start node manually"
+msgstr "Dynein: Start ノードの自動配置に失敗しました({0})。Start ノードを手動で置いてください"
+
+msgid "Dynein: GetMembers: {0}. Existing ports are retained and outputs will be null ({1})"
+msgstr "Dynein: GetMembers: {0}。旧ポートを保持し、出力は null にします ({1})"
+
+msgid "Dynein: GetMembers: Updated the unresolved type {1} of {0} to {2}"
+msgstr "Dynein: GetMembers: {0} の型 {1} を解決できないため {2} へ追従しました"
+
+msgid "Dynein: GraphType: Neither Name nor asset input is specified ({0})"
+msgstr "Dynein: GraphType: Name も asset 入力も未指定です ({0})"
+
+msgid "Dynein: Input \"{0}\" has type {1}, which is not registered in the type system ({2})"
+msgstr "Dynein: 入力 \"{0}\" の型 {1} が型システムに未登録です ({2})"
+
+msgid "Dynein: Make: {0} ({1})"
+msgstr "Dynein: Make: {0} ({1})"
+
+msgid "Dynein: Make({0}): base is connected to {1}; connect {2} instead ({3})"
+msgstr "Dynein: Make({0}): base に {1} が接続されています({2} を接続してください) ({3})"
+
+msgid "Dynein: Multiple .flow assets match subgraph \"{0}\"; using {1} ({2})"
+msgstr "Dynein: サブグラフ名 \"{0}\" に複数の .flow が該当するため {1} を使います ({2})"
+
+msgid "Dynein: New: No type specified. Set Asset / Type or connect the type input ({0})"
+msgstr "Dynein: New: 型が未指定です(Asset / Type オプションか type 入力を設定) ({0})"
+
+msgid "Dynein: Race: Target {0} is not connected ({1})"
+msgstr "Dynein: Race: Target {0} が未接続です ({1})"
+
+msgid "Dynein: Rewire GetMembers"
+msgstr "Dynein: GetMembers の接続を付け替え"
+
+msgid "Dynein: Set variable timing"
+msgstr "Dynein: 変数の代入タイミングを変更"
+
+msgid "Dynein: Set: value is not connected. Connect a constant or data output ({0})"
+msgstr "Dynein: Set: value が未接続です。定数またはデータ出力を接続してください ({0})"
+
+msgid "Dynein: SetMember: value is not connected. Connect a constant or data output ({0})"
+msgstr "Dynein: SetMember: value が未接続です。定数またはデータ出力を接続してください ({0})"
+
+msgid "Dynein: Skipped unsupported node {0} ({1})"
+msgstr "Dynein: 未対応ノード {0} をスキップしました ({1})"
+
+msgid "Dynein: Skipped variable \"{0}\" because type {1} is not registered in the type system ({2})"
+msgstr "Dynein: 変数 \"{0}\" の型 {1} は型システムに未登録のためスキップしました ({2})"
+
+msgid "Dynein: Switch: Auto input types do not match. Check Type or the connections ({0})"
+msgstr "Dynein: Switch: Auto の接続元の型が一致しません。Type または接続を確認してください ({0})"
+
+msgid "Dynein: Switch: The enum type changed. Reselect the value of each [Review] case or connect a constant of the new type. Unconfirmed cases are excluded from comparisons ({0})"
+msgstr "Dynein: Switch: enum 型が変更されました。[再設定] のケースの値を入力欄で選び直すか、新しい型の定数を接続してください。未確認ケースは比較から除外します ({0})"
+
+msgid "Dynein: Switch: Type is unresolved. Exporting as an Object comparison ({0})"
+msgstr "Dynein: Switch: Type が未確定です。Object 比較として出力します ({0})"
+
+msgid "Dynein: Switch: value is not set. Continuing to Default ({0})"
+msgstr "Dynein: Switch: value が未設定です。Default へ進みます ({0})"
+
+msgid "Dynein: The number of nodes in \"{0}\" ({1}) differs from the converted data ({2}). Reconvert the graph"
+msgstr "Dynein: \"{0}\" のノード数({1})が変換済みデータ({2})と一致しません。再変換してください"
+
+msgid "Dynein: ToFloat: Input type is unresolved. Connect int/string or specify Type. Exporting as Int ({0})"
+msgstr "Dynein: ToFloat: 入力型が未確定です(int/string を接続するか Type を指定。Int として出力します) ({0})"
+
+msgid "Dynein: ToInt: Input type is unresolved. Connect float/string or specify Type. Exporting as Float ({0})"
+msgstr "Dynein: ToInt: 入力型が未確定です(float/string を接続するか Type を指定。Float として出力します) ({0})"
+
+msgid "Dynein: ToString: Input type is unresolved. Connect int/float/bool or specify Type. Exporting as Int ({0})"
+msgstr "Dynein: ToString: 入力型が未確定です(int/float/bool を接続するか Type を指定。Int として出力します) ({0})"
+
+msgid "Dynein: Unregistered graph extension: {0}"
+msgstr "Dynein: 未登録のグラフ拡張子です: {0}"
+
+msgid "Dynein: Variable \"{0}\" has no subgraph asset (Default Value); exporting only its declaration, initially null ({1})"
+msgstr "Dynein: 変数 \"{0}\": サブグラフのアセット(Default Value)が未指定のため、宣言のみ(null 開始)で出力します ({1})"
+
+msgid "Failed to animate an execution wire"
+msgstr "実行ワイヤーを再生できませんでした"
+
+msgid "Failed to clean up running-node visualization"
+msgstr "実行中ノード表示の後始末に失敗しました"
+
+msgid "Failed to clear a running-node highlight"
+msgstr "実行中ノードの強調を解除できませんでした"
+
+msgid "Failed to highlight a running node"
+msgstr "実行中ノードを強調できませんでした"
+
+msgid "Failed to initialize running-node visualization for \"{0}\""
+msgstr "\"{0}\" の実行中ノード表示を初期化できませんでした"
+
+msgid "Failed to resolve owner"
+msgstr "owner の解決に失敗しました"
+
+msgid "Failed to retrieve candidate graphs"
+msgstr "候補グラフの取得に失敗しました"
+
+msgid "Flow Graph"
+msgstr "フローグラフ"
+
+msgid "Follow"
+msgstr "追従"
+
+msgid "GetMembers: {0} ({1}) was removed or its type changed. "
+msgstr "GetMembers: {0} ({1}) は削除または型変更されました。"
+
+msgid "In Play mode, follow the graph executed by the selected GameObject and highlight running nodes"
+msgstr "Play 中、選択した GameObject が実行しているグラフへ表示を切り替え、実行中ノードを表示します"
+
+msgid "Increase Count by one"
+msgstr "Count を1つ増やす"
+
+msgid "input \"{0}\""
+msgstr "入力 \"{0}\""
+
+msgid "Invalid or duplicate schema member declaration"
+msgstr "Schema のメンバ宣言が不正または重複しています"
+
+msgid "Invalid schema root"
+msgstr "Schema のルートが不正です"
+
+msgid "Invalid schema variables"
+msgstr "Schema の variables が不正です"
+
+msgid "Member is not writable: "
+msgstr "書き込めないメンバ: "
+
+msgid "No candidates. Connect a concrete type or subgraph to object"
+msgstr "候補がありません(object に具体型かサブグラフを接続してください)"
+
+msgid "No candidates. Register value types in the Flow Set with RegisterType"
+msgstr "候補がありません(用途セットで値型を RegisterType してください)"
+
+msgid "Not used while base is connected. Connect only the members to change; the others retain their base values"
+msgstr "base 接続中は使われません(base の値のまま。変えるメンバだけ接続してください)"
+
+msgid "Rewire to the current {0} port"
+msgstr "現在の {0} ポートへ接続を付け替える"
+
+msgid "Schema type {0} is not registered in this Flow Set"
+msgstr "Schema の型 {0} がこの用途セットに未登録です"
+
+msgid "Select a member of the type connected to object"
+msgstr "object に接続した型のメンバから選ぶ"
+
+msgid "Select a value type registered in the type system"
+msgstr "型システムに登録された値型から選ぶ"
+
+msgid "Select a writable member of the type connected to object"
+msgstr "object に接続した型の、書き込めるメンバから選ぶ"
+
+msgid "Select Make type"
+msgstr "Make の型を選択"
+
+msgid "Select Member"
+msgstr "Member を選択"
+
+msgid "Specify when connections alone cannot identify the subgraph type, such as a Race winner"
+msgstr "Race winner など、接続だけではサブグラフ型を判定できない場合に指定します"
+
+msgid "The {1} assignment expression for variable \"{0}\" contains the flow node {2}. Use data nodes only"
+msgstr "変数 \"{0}\" の {1} の代入式にフローノード {2} が含まれています。データノードだけを使ってください"
+
+msgid "Timing/On Enter"
+msgstr "タイミング/開始時 (On Enter)"
+
+msgid "Timing/On Exit"
+msgstr "タイミング/終了時 (On Exit)"
+
+msgid "Type is not specified"
+msgstr "Type が未指定です"
+
+msgid "Type is unresolved"
+msgstr "型が未解決です"
+
+msgid "Type mismatch: "
+msgstr "型不一致: "
+
+msgid "Unknown member: "
+msgstr "不明なメンバ: "
+
+msgid "Unresolved"
+msgstr "未解決"
+
+msgid "Unsupported input type: "
+msgstr "非対応の入力型: "
+
+msgid "Use the fix button to rewire to the current port"
+msgstr "修正ボタンで現在のポートへ付け替えられます"
+
+msgid "variable \"{0}\""
+msgstr "変数 \"{0}\""
+
+msgid "Variable \"{0}\" has {2} Set-mode nodes for {1}; only one is allowed"
+msgstr "変数 \"{0}\" の {1} の Set モードノードが {2} 個あります。1 個にしてください"
+
+msgid "When connected, only connected members are overwritten in a copy of this value"
+msgstr "接続すると、その値のコピーに接続したメンバだけを上書きします"

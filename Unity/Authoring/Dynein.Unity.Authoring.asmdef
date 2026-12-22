@@ -1,0 +1,20 @@
+{
+    "name": "Dynein.Unity.Authoring",
+    "rootNamespace": "Dynein.Unity.Authoring",
+    "references": [
+        "Dynein",
+        "Dynein.Unity",
+        "Dynein.Authoring"
+    ],
+    "includePlatforms": [
+        "Editor"
+    ],
+    "excludePlatforms": [],
+    "allowUnsafeCode": false,
+    "overrideReferences": false,
+    "precompiledReferences": [],
+    "autoReferenced": true,
+    "defineConstraints": [],
+    "versionDefines": [],
+    "noEngineReferences": false
+}

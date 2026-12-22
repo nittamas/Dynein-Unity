@@ -1,0 +1,54 @@
+msgid ""
+msgstr ""
+"Language: ja\n"
+"MIME-Version: 1.0\n"
+"Content-Type: text/plain; charset=UTF-8\n"
+"Content-Transfer-Encoding: 8bit\n"
+
+msgid "(No namespace)"
+msgstr "(名前空間なし)"
+
+msgid "Assets"
+msgstr "アセット"
+
+msgid "Assets/Create/Dynein/Unity Flow Graph"
+msgstr "アセット/作成/Dynein/Unity フローグラフ"
+
+msgid "Create"
+msgstr "作成"
+
+msgid "Component"
+msgstr "コンポーネント"
+
+msgid "Connect the GameObject to instantiate"
+msgstr "複製元の GameObject を接続する"
+
+msgid "Connect the target to destroy. Connect Self to destroy the owner"
+msgstr "破棄対象を接続する。自分なら Self を繋ぐ"
+
+msgid "Dynein: {0}: \"{1}\" is not connected ({2}) ({3})"
+msgstr "Dynein: {0}: \"{1}\" が未接続です({2}) ({3})"
+
+msgid "Dynein: {0}: Type is unresolved. Connect Vector2/Vector3 or specify Type. Exporting as Vector3 ({1})"
+msgstr "Dynein: {0}: Type が未確定です(Vector2/Vector3 を接続するか Type を指定。Vector3 として出力します) ({1})"
+
+msgid "Dynein: GetComponent: Cannot resolve component type \"{0}\" (class name or fully qualified name) ({1})"
+msgstr "Dynein: GetComponent: コンポーネント型 \"{0}\" を解決できません(クラス名または名前空間付きの完全名) ({1})"
+
+msgid "Dynein: GetComponent: Type is not specified ({0})"
+msgstr "Dynein: GetComponent: Type が未指定です ({0})"
+
+msgid "Dynein: Lerp: Type is unresolved. Connect float/Vector2/Vector3 to a / b or specify Type. Exporting as Float ({0})"
+msgstr "Dynein: Lerp: Type が未確定です(a / b に float/Vector2/Vector3 を接続するか Type を指定。Float として出力します) ({0})"
+
+msgid "Dynein: Random: Type is unresolved. Connect int / float or specify Type. Exporting as Int ({0})"
+msgstr "Dynein: Random: Type が未確定です(int / float を接続するか Type を指定。Int として出力します) ({0})"
+
+msgid "Search for and select a component type"
+msgstr "コンポーネント型を検索して選ぶ"
+
+msgid "Select component type"
+msgstr "コンポーネント型を選択"
+
+msgid "Unity Flow Graph"
+msgstr "Unity フローグラフ"

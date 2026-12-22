@@ -1,0 +1,20 @@
+{
+  "format": 1,
+  "name": "Sample",
+  "entry": 0,
+  "variables": [
+    { "name": "count", "type": "int", "value": 2 },
+    { "name": "threshold", "type": "int", "value": 4 }
+  ],
+  "nodes": [
+    { "type": "Start", "next": [1] },
+    { "type": "Log", "inputs": { "message": { "const": "Dynein: Sample started", "type": "string" } }, "next": [2] },
+    { "type": "Set", "params": { "variable": "count" }, "inputs": { "value": { "node": 5, "port": 0 } }, "next": [3] },
+    { "type": "Wait", "inputs": { "seconds": { "const": 1.0, "type": "float" } }, "next": [4] },
+    { "type": "Branch", "inputs": { "condition": { "node": 6, "port": 0 } }, "next": [7, 8] },
+    { "type": "AddInt", "inputs": { "operands": [ { "var": "count" }, { "const": 3, "type": "int" } ] } },
+    { "type": "GreaterInt", "inputs": { "operands": [ { "var": "count" }, { "var": "threshold" } ] } },
+    { "type": "Log", "inputs": { "message": { "const": "Dynein: count > threshold", "type": "string" } }, "next": [-1] },
+    { "type": "Log", "inputs": { "message": { "const": "Dynein: count <= threshold", "type": "string" } }, "next": [-1] }
+  ]
+}
