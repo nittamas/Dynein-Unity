@@ -28,6 +28,8 @@
   最初に繋いだ型への自動適応(`Type = Auto`)を含む。
 - **imports** — サブグラフ参照は取り込み時にアセット参照へ解決されるため、ビルド包含も
   実行時解決も手動登録が要らない。
+- **サンプル** — 敵が 1 つのグラフを共有する小さなアクションゲーム *Four Tempers* と、
+  手書きの `.flow` の *Basic*。
 - **ドキュメント**(`Documentation~`)— 全体説明とコア仕様書。英語版と日本語版。
 
 [Unreleased]: https://github.com/nittamas/Dynein/compare/v0.1.0...HEAD

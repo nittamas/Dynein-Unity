@@ -24,7 +24,15 @@ namespace Dynein
         /// <summary>Raised when entering a node; currentNodeIndex identifies it.</summary>
         public static event Action<GraphExecution>? nodeEntered;
 
-        /// <summary>Raised on completion, cancellation or failure.</summary>
+        /// <summary>
+        /// <para>
+        /// Raised on completion, cancellation or failure. Read status and exception for the result; the
+        /// execution's task completes after this notification.
+        /// </para>
+        /// <para>
+        /// 完了・キャンセル・失敗のいずれでも通知する。結果は status と exception で読む。task はこの通知の後に完了する。
+        /// </para>
+        /// </summary>
         public static event Action<GraphExecution>? ended;
 
         internal static void NotifyStarted(GraphExecution execution) => Notify(started, execution);

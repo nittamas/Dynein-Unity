@@ -54,6 +54,22 @@ UniTask はパッケージ依存として**宣言していません**。別途�
 }
 ```
 
+## サンプル
+
+Dynein を導入したあと、**Window > Package Manager** で Dynein を選び、**Samples** タブで取り込みたいサンプルの **Import** を押してください。プロジェクトの `Assets/Samples/Dynein/` にコピーされます。
+
+### Four Tempers
+
+![コックがフライパンを床に叩きつけ、敵を吹き飛ばしているところ](Documentation~/four-tempers.png)
+
+小さなアクションゲームです。4 体の敵が 1 つのグラフを共有し、違うのはそこに差し込む「性格」だけです。Race、サブグラフ、独自ノードの使い方がわかります。遊び方とグラフを読む順番は、サンプルの [README](Samples~/FourTempers/README.ja.md) を参照してください。
+
+取り込んだら `FourTempers.unity` を開いて再生します。URP と Built-in Render Pipeline で動きます。
+
+### Basic
+
+変数、算術演算、条件分岐を使った手書きの `.flow` です。
+
 ## ドキュメント
 
 `Documentation~/` に詳細ドキュメントがあります。

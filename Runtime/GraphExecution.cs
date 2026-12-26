@@ -77,7 +77,22 @@ namespace Dynein
         /// 実行全体を表すタスク。複数回 await 可。例外は投げず GraphResult に畳まれる
         /// </para>
         /// </summary>
-        public UniTask<GraphResult> task { get; internal set; }
+        public UniTask<GraphResult> task => outcome is { } result
+            ? UniTask.FromResult(result)
+            : (completion ??= new()).Task;
+
+        // 完了ソースは、終了前に task が読まれたときだけ作る(await しない実行・同期完了でのアロケーションを避ける)
+        GraphResult? outcome;
+        UniTaskCompletionSource<GraphResult>? completion;
+
+        internal void Finish(GraphResult result)
+        {
+            outcome = result;
+            completion?.TrySetResult(result);
+        }
+
+        /// <summary>GraphResult に畳めなかった例外(ホストのログ出力の失敗など)。待機側を待たせ続けないために渡す</summary>
+        internal void Fail(Exception e) => (completion ??= new()).TrySetException(e);
 
         /// <summary>
         /// <para>

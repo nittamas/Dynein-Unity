@@ -20,6 +20,11 @@
   ],
   "samples": [
     {
+      "displayName": "Four Tempers",
+      "description": "A small action game. Four enemies share one graph, each with a temper of its own. Shows Race, CallWith, subgraphs and custom nodes.",
+      "path": "Samples~/FourTempers"
+    },
+    {
       "displayName": "Basic",
       "description": "A hand-written .flow showing variables, arithmetic and branching.",
       "path": "Samples~/Basic"

@@ -61,6 +61,22 @@ Add the following two entries to the existing `dependencies` in `Packages/manife
 }
 ```
 
+## Samples
+
+Install Dynein first. Then select it in **Window > Package Manager**, open the **Samples** tab and press **Import** next to a sample. Unity copies it to `Assets/Samples/Dynein/` in your project.
+
+### Four Tempers
+
+![A chef slams a frying pan on the floor and sends an enemy flying](Documentation~/four-tempers.png)
+
+A small action game. Four enemies share one graph, and only the "temper" plugged into it differs. It shows Race, subgraphs and custom nodes at work. See its [README](Samples~/FourTempers/README.md) for how to play and which graphs to read first.
+
+After importing it, open `FourTempers.unity` and press Play. It runs in the Universal and the Built-in Render Pipeline.
+
+### Basic
+
+A hand-written `.flow` with variables, arithmetic and branching.
+
 ## Documentation
 
 Detailed documentation is available in `Documentation~/`.

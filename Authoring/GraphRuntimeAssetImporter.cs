@@ -12,16 +12,17 @@ namespace Dynein.Authoring
     /// <summary>
     /// <para>
     /// Imports .flow JSON as a GraphRuntimeAsset, resolving imports to GUID-based asset references.
-    /// Imported references survive move/rename and are included in builds; paths are resolved again on
-    /// reimport.
+    /// Subgraphs are referenced without being loaded, so graphs may import each other. On reimport the path
+    /// is tried first, then the optional guid, so references survive moving or renaming a subgraph. They are
+    /// included in builds as regular asset dependencies.
     /// </para>
     /// <para>
     /// .flow(ランタイムフォーマットの JSON テキスト)を GraphRuntimeAsset として取り込む。 JSON の imports([{name,
-    /// path}])はここでアセット参照へ解決して保持する。 以降は GUID ベースの参照になるため、サブグラフの移動・リネームに耐え、 ビルドにも通常のアセット依存として含まれる(JSON
-    /// 中のパスは再インポート時にだけ使われる)。
+    /// path, guid}])はここでアセット参照へ解決して保持する。サブグラフを読み込まずに参照するので、相互に参照するグラフも取り込める。 再インポートのたびにパス、なければ guid(省略可)の順で探すため、
+    /// サブグラフの移動・リネームに耐える。ビルドにも通常のアセット依存として含まれる。
     /// </para>
     /// </summary>
-    [ScriptedImporter(2, GraphRuntimeAssetImporter.extension)]
+    [ScriptedImporter(1, GraphRuntimeAssetImporter.extension)]
     public sealed class GraphRuntimeAssetImporter : ScriptedImporter
     {
         public const string extension = "flow";
@@ -68,17 +69,60 @@ namespace Dynein.Authoring
                     continue;
                 }
 
-                ctx.DependsOnArtifact(path); // インポート順序の保証(相手の取り込み完了後に自分が動く)
-                var sub = AssetDatabase.LoadAssetAtPath<GraphRuntimeAsset>(path);
-                if (sub == null)
+                // 相手の追加・移動・差し替えで再インポートする。取り込み結果には依存しない(相互参照で循環しない)
+                ctx.DependsOnSourceAsset(path);
+                var guid = FindGuid(path, dict);
+                if (guid.Length == 0)
                 {
                     ctx.LogImportWarning(EditorL10n.Tr("Dynein: Cannot find imported subgraph \"{0}\" ({1}). If it was moved or renamed, reconvert the original graph", name, path));
                     continue;
                 }
-                result.Add(new GraphImport { name = name, asset = sub });
+                result.Add(new GraphImport { name = name, asset = ReferenceByGuid(guid) });
             }
             return result.ToArray();
         }
+
+        /// <summary>
+        /// 参照先の GUID。パスを優先し(フォルダごと複製したとき、複製側の子を指すため)、
+        /// なければ JSON の guid で探す(子だけを移動・リネームした場合)。見つからなければ空
+        /// </summary>
+        static string FindGuid(string path, Dictionary<string, object?> import)
+        {
+            if (IsFlowFile(path)) return AssetDatabase.AssetPathToGUID(path);
+            return import.TryGetValue("guid", out var value) && value is string guid && IsFlowFile(AssetDatabase.GUIDToAssetPath(guid))
+                ? guid : "";
+        }
+
+        static bool IsFlowFile(string path)
+            => path.EndsWith("." + extension, StringComparison.OrdinalIgnoreCase) && File.Exists(path);
+
+        /// <summary>
+        /// 相手を読み込まずにアセット参照を作る。読み込むと取り込み順の指定が必要になり、相互参照が循環エラーになる。
+        /// まだ取り込まれていない相手でもよい(この時点では null に見えるが、参照は保存され、取り込み後に解決される)
+        /// </summary>
+        static GraphRuntimeAsset ReferenceByGuid(string guid)
+        {
+            var holder = ScriptableObject.CreateInstance<ReferenceHolder>();
+            try
+            {
+                EditorJsonUtility.FromJsonOverwrite(
+                    $"{{\"MonoBehaviour\":{{\"asset\":{{\"fileID\":{mainObjectFileId},\"guid\":\"{guid}\",\"type\":3}}}}}}", holder);
+                return holder.asset!;
+            }
+            finally
+            {
+                DestroyImmediate(holder);
+            }
+        }
+
+        sealed class ReferenceHolder : ScriptableObject
+        {
+            public GraphRuntimeAsset? asset;
+        }
+
+        // .flow のメインオブジェクトのローカル ID。AddObjectToAsset の識別子 "main" と型で決まり、全 .flow で共通
+        // (シーンやグラフに保存される参照と同じ値。識別子や型名を変えると変わる)
+        const long mainObjectFileId = -6750239444755058063;
 
         /// <summary>
         /// imports のパスをアセットパスへ解決する。相対パス(推奨。この .flow からの相対)と、

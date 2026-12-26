@@ -118,8 +118,11 @@ namespace Dynein.Authoring
                 Debug.LogWarning(EditorL10n.Tr("Dynein: {0}: Member is not specified ({1})", label, assetPath));
                 return;
             }
-            var sourceType = FindInputPort(node, "object")?.FirstConnectedPort?.DataType;
+            var source = FindInputPort(node, "object")?.FirstConnectedPort;
+            var sourceType = source?.DataType;
             if (sourceType == null || sourceType == typeof(object) || typeof(IGraphObject).IsAssignableFrom(sourceType)) return;
+            // GraphRuntimeAsset 型の Blackboard 変数は、実行時にはサブグラフのインスタンスになる(アセット自体のメンバは見ない)
+            if (sourceType == typeof(GraphRuntimeAsset) && source!.GetNode() is IVariableNode) return;
             if (forWrite && sourceType.IsValueType)
             {
                 Debug.LogWarning(EditorL10n.Tr("Dynein: {0}: SetMember cannot write to a struct ({1}); only Get is supported ({2})", label, sourceType.Name, assetPath));

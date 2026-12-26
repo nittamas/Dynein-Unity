@@ -200,7 +200,11 @@ namespace Dynein.Authoring
                 var importList = new List<object?>();
                 foreach (var pair in importsByName)
                 {
-                    importList.Add(new Dictionary<string, object?> { ["name"] = pair.Key, ["path"] = ToImportPath(pair.Value, assetPath) });
+                    var import = new Dictionary<string, object?> { ["name"] = pair.Key, ["path"] = ToImportPath(pair.Value, assetPath) };
+                    // 子だけを移動・リネームしたとき、インポータが探し直すための手掛かり
+                    var guid = AssetDatabase.AssetPathToGUID(pair.Value, AssetPathToGUIDOptions.OnlyExistingAssets);
+                    if (guid.Length > 0) import["guid"] = guid;
+                    importList.Add(import);
                 }
                 root["imports"] = importList;
             }

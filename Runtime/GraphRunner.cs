@@ -28,8 +28,19 @@ namespace Dynein
             var execution = new GraphExecution(definition, context, cancel, parent);
             // 実行中フローのハンドル。CancelFlow(ブランチキャンセル)と子への親受け渡しに使う
             context.execution = execution;
-            execution.task = RunAsync(execution).Preserve();
+            RunToEnd(execution).Forget();
             return execution;
+        }
+
+        /// <summary>
+        /// 実行して task を完了させる。最初の待ちまでは Run の中で同期的に進むので、
+        /// 実行中(GraphTrace の通知中など)に task を読んでも正しく待てるよう、完了は GraphExecution 側で管理する。
+        /// 待機側の続きが GraphTrace.ended より先に動かないよう、完了は通知の後
+        /// </summary>
+        static async UniTaskVoid RunToEnd(GraphExecution execution)
+        {
+            try { execution.Finish(await RunAsync(execution)); }
+            catch (Exception e) { execution.Fail(e); }
         }
 
         static async UniTask<GraphResult> RunAsync(GraphExecution execution)

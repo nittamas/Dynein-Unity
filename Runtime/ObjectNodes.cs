@@ -85,7 +85,8 @@ namespace Dynein
             var caller = new GraphContext
             {
                 owner = context.owner, bindings = context.bindings, graphTypes = context.graphTypes,
-                strictVariables = context.strictVariables, types = context.types, raceScope = scope
+                strictVariables = context.strictVariables, types = context.types, raceScope = scope,
+                execution = context.execution // 子の GraphExecution.parent になる
             };
             using var lifetime = CancellationTokenSource.CreateLinkedTokenSource(cancel);
             var tasks = new UniTask[count];

@@ -1,0 +1,16 @@
+{
+    "name": "FourTempers",
+    "rootNamespace": "FourTempers",
+    "references": [
+        "Dynein",
+        "UniTask",
+        "Unity.InputSystem"
+    ],
+    "versionDefines": [
+        {
+            "name": "com.unity.inputsystem",
+            "expression": "1.0.0",
+            "define": "HAS_INPUT_SYSTEM"
+        }
+    ]
+}

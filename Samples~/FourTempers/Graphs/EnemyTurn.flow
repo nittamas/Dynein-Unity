@@ -1,0 +1,88 @@
+{
+  "format": 1,
+  "name": "EnemyTurn",
+  "entry": 0,
+  "variables": [{
+      "name": "hitWatch",
+      "type": "instance",
+      "value": "HitWatch"
+    }, {
+      "name": "panWatch",
+      "type": "instance",
+      "value": "PanWatch"
+    }, {
+      "name": "temper",
+      "type": "instance",
+      "value": "Hothead"
+    }],
+  "imports": [{
+      "name": "HitWatch",
+      "path": "HitWatch.flow",
+      "guid": "5186210028ab655488bab65269ca3f92"
+    }, {
+      "name": "Hothead",
+      "path": "Hothead.flow",
+      "guid": "d30b882797486544fbb917849284ea4a"
+    }, {
+      "name": "PanWatch",
+      "path": "PanWatch.flow",
+      "guid": "537755b5961174b49be52443f7302af6"
+    }],
+  "nodes": [{
+      "type": "Start",
+      "next": [1]
+    }, {
+      "type": "Race",
+      "params": {
+        "count": 3
+      },
+      "inputs": {
+        "target0": {
+          "var": "hitWatch"
+        },
+        "target1": {
+          "var": "panWatch"
+        },
+        "target2": {
+          "var": "temper"
+        }
+      },
+      "next": [3, 6, -1]
+    }, {
+      "type": "OutOfHealth"
+    }, {
+      "type": "Branch",
+      "inputs": {
+        "condition": {
+          "node": 2,
+          "port": 0
+        }
+      },
+      "next": [4, 5]
+    }, {
+      "type": "KnockOut",
+      "next": [-1]
+    }, {
+      "type": "Stagger",
+      "inputs": {
+        "seconds": {
+          "const": 0.8,
+          "type": "float"
+        }
+      },
+      "next": [-1]
+    }, {
+      "type": "Say",
+      "inputs": {
+        "text": {
+          "const": "!",
+          "type": "string"
+        },
+        "seconds": {
+          "const": 0.3,
+          "type": "float"
+        }
+      },
+      "next": [-1]
+    }]
+}

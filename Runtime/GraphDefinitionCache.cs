@@ -74,11 +74,13 @@ namespace Dynein
             }
             foreach (var import in imports)
             {
-                if (import.name != name || import.asset == null) continue;
+                if (import.name != name) continue;
+                var asset = Live(import.asset);
+                if (asset == null) continue;
                 resolved ??= new Dictionary<string, GraphDefinition?>();
                 try
                 {
-                    definition = GraphDefinitionCache.Get(import.asset, registry);
+                    definition = GraphDefinitionCache.Get(asset, registry);
                     resolved[name] = definition;
                     return true;
                 }
@@ -92,6 +94,18 @@ namespace Dynein
             }
             definition = null;
             return false;
+        }
+
+        /// <summary>
+        /// エディタでサブグラフが再インポートされると、親がメモリ上に持つ参照が破棄済みのまま残ることがある
+        /// (保存データは正しく、親を読み直せば直る)。ID は有効なので、現在のアセットを引き直す
+        /// </summary>
+        static GraphRuntimeAsset? Live(GraphRuntimeAsset? asset)
+        {
+#if UNITY_EDITOR
+            if (asset is not null && asset == null) return Resources.EntityIdToObject(asset.GetEntityId()) as GraphRuntimeAsset;
+#endif
+            return asset;
         }
 
         readonly GraphImport[] imports;

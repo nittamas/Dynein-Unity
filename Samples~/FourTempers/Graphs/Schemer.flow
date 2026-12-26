@@ -1,0 +1,112 @@
+{
+  "format": 1,
+  "name": "Schemer",
+  "entry": 0,
+  "variables": [{
+      "name": "attack",
+      "type": "instance",
+      "value": "Attack"
+    }],
+  "imports": [{
+      "name": "Attack",
+      "path": "Attack.flow",
+      "guid": "23068defbe71b0446872aea8e8e8349a"
+    }],
+  "nodes": [{
+      "type": "Start",
+      "next": [2]
+    }, {
+      "type": "PlayerHasPan"
+    }, {
+      "type": "Branch",
+      "inputs": {
+        "condition": {
+          "node": 1,
+          "port": 0
+        }
+      },
+      "next": [3, 5]
+    }, {
+      "type": "KeepDistance",
+      "inputs": {
+        "distance": {
+          "const": 7,
+          "type": "float"
+        },
+        "speed": {
+          "const": 4.7,
+          "type": "float"
+        },
+        "seconds": {
+          "const": 2,
+          "type": "float"
+        }
+      },
+      "next": [4]
+    }, {
+      "type": "Say",
+      "inputs": {
+        "text": {
+          "const": "Not yet...",
+          "type": "string"
+        },
+        "seconds": {
+          "const": 0.5,
+          "type": "float"
+        }
+      },
+      "next": [-1]
+    }, {
+      "type": "CutOffPlayer",
+      "inputs": {
+        "within": {
+          "const": 3.6,
+          "type": "float"
+        },
+        "speed": {
+          "const": 5.2,
+          "type": "float"
+        },
+        "seconds": {
+          "const": 5,
+          "type": "float"
+        }
+      },
+      "next": [6, -1]
+    }, {
+      "type": "CallWith",
+      "params": {
+        "args": ["windUp", "recovery"]
+      },
+      "inputs": {
+        "target": {
+          "var": "attack"
+        },
+        "values": [{
+            "const": 0.54,
+            "type": "float"
+          }, {
+            "const": 0.7,
+            "type": "float"
+          }]
+      },
+      "next": [7]
+    }, {
+      "type": "KeepDistance",
+      "inputs": {
+        "distance": {
+          "const": 5,
+          "type": "float"
+        },
+        "speed": {
+          "const": 4.7,
+          "type": "float"
+        },
+        "seconds": {
+          "const": 0.8,
+          "type": "float"
+        }
+      },
+      "next": [-1]
+    }]
+}

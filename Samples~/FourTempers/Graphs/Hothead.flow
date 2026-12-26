@@ -1,0 +1,109 @@
+{
+  "format": 1,
+  "name": "Hothead",
+  "entry": 0,
+  "variables": [{
+      "name": "attack",
+      "type": "instance",
+      "value": "Attack"
+    }],
+  "imports": [{
+      "name": "Attack",
+      "path": "Attack.flow",
+      "guid": "23068defbe71b0446872aea8e8e8349a"
+    }],
+  "nodes": [{
+      "type": "Start",
+      "next": [1]
+    }, {
+      "type": "Say",
+      "inputs": {
+        "text": {
+          "const": "GRRR!",
+          "type": "string"
+        },
+        "seconds": {
+          "const": 0.3,
+          "type": "float"
+        }
+      },
+      "next": [2]
+    }, {
+      "type": "ChasePlayer",
+      "inputs": {
+        "within": {
+          "const": 2.1,
+          "type": "float"
+        },
+        "speed": {
+          "const": 5.4,
+          "type": "float"
+        },
+        "seconds": {
+          "const": 6,
+          "type": "float"
+        }
+      },
+      "next": [3, -1]
+    }, {
+      "type": "CallWith",
+      "params": {
+        "args": ["windUp", "recovery"]
+      },
+      "inputs": {
+        "target": {
+          "var": "attack"
+        },
+        "values": [{
+            "const": 0.46,
+            "type": "float"
+          }, {
+            "const": 0.2,
+            "type": "float"
+          }]
+      },
+      "next": [5]
+    }, {
+      "type": "GetMember",
+      "params": {
+        "member": "hit"
+      },
+      "inputs": {
+        "object": {
+          "node": 3,
+          "port": 0
+        }
+      }
+    }, {
+      "type": "Branch",
+      "inputs": {
+        "condition": {
+          "node": 4,
+          "port": 0
+        }
+      },
+      "next": [6, 7]
+    }, {
+      "type": "Say",
+      "inputs": {
+        "text": {
+          "const": "HA HA!",
+          "type": "string"
+        },
+        "seconds": {
+          "const": 0.6,
+          "type": "float"
+        }
+      },
+      "next": [-1]
+    }, {
+      "type": "Dizzy",
+      "inputs": {
+        "seconds": {
+          "const": 1.6,
+          "type": "float"
+        }
+      },
+      "next": [-1]
+    }]
+}

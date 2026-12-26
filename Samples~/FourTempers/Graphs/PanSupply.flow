@@ -1,0 +1,24 @@
+{
+  "format": 1,
+  "name": "PanSupply",
+  "entry": 0,
+  "nodes": [{
+      "type": "Start",
+      "next": [1]
+    }, {
+      "type": "Wait",
+      "inputs": {
+        "seconds": {
+          "const": 2,
+          "type": "float"
+        }
+      },
+      "next": [2]
+    }, {
+      "type": "DropPan",
+      "next": [3]
+    }, {
+      "type": "WaitForPanBreak",
+      "next": [1]
+    }]
+}

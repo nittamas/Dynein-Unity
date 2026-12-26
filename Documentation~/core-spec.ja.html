@@ -456,7 +456,7 @@ Authoring 層(<a href="#layers">§1.2</a>)の一実装にすぎず、手書き�
 
 <p>このグラフが型として参照するサブグラフの一覧。<code>name</code> は型名(=
 <code>.flow</code> ファイル名から拡張子を除いた名前、の規約)、<code>path</code> は参照先の
-ヒント。</p>
+ヒント。<code>guid</code> は省略可能な第2のヒントで、同じファイルを指すホスト固有の識別子。</p>
 
 <ul>
   <li>ランタイムのコンパイル自体は imports を読まない(サブグラフのコンパイルは初回解決時に
@@ -468,7 +468,9 @@ Authoring 層(<a href="#layers">§1.2</a>)の一実装にすぎず、手書き�
   フォルダごとの移動に耐える)。ホストのルートからのパス形式(参照実装では
   <code>Assets/</code> / <code>Packages/</code> 始まり)も受理してよい</li>
   <li><code>path</code> の解決はホストのアセット機構に委ねられる(参照実装では取り込み時に
-  アセット参照へ解決し、以後 path は使わない)</li>
+  アセット参照へ解決する)。参照実装は <code>path</code> を優先し、見つからなければ
+  <code>guid</code>(Unity のアセット GUID)で探すため、参照先だけの移動・改名にも耐える。
+  ホストは <code>guid</code> を無視してよく、<code>guid</code> のない <code>.flow</code> も有効</li>
 </ul>
 
 <h2 id="types">6. 型システム</h2>

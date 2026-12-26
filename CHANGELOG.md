@@ -30,6 +30,8 @@ Initial release.
   connection made.
 - **imports** — subgraph references are resolved to asset references at import
   time, so build inclusion and runtime resolution need no manual registration.
+- **Samples** — *Four Tempers*, a small action game whose enemies share one graph,
+  and *Basic*, a hand-written `.flow`.
 - **Documentation** (`Documentation~`) — an overview and the Core Specification,
   in English and Japanese.
 

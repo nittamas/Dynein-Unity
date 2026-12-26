@@ -1,0 +1,166 @@
+{
+  "format": 1,
+  "name": "PlayStage",
+  "entry": 0,
+  "variables": [{
+      "name": "stage",
+      "type": "int",
+      "value": 1
+    }, {
+      "name": "stageClear",
+      "type": "instance",
+      "value": "StageClearWatch"
+    }, {
+      "name": "playerDown",
+      "type": "instance",
+      "value": "PlayerDownWatch"
+    }, {
+      "name": "panSupply",
+      "type": "instance",
+      "value": "PanSupply"
+    }],
+  "imports": [{
+      "name": "PanSupply",
+      "path": "PanSupply.flow",
+      "guid": "5e3560fea8f0d31458b190c6f533a110"
+    }, {
+      "name": "PlayerDownWatch",
+      "path": "PlayerDownWatch.flow",
+      "guid": "60630ed90a47ffa43ba9e254a54d4d42"
+    }, {
+      "name": "StageClearWatch",
+      "path": "StageClearWatch.flow",
+      "guid": "4564b9193887f7a4598f3894508b7e33"
+    }],
+  "nodes": [{
+      "type": "Start",
+      "next": [1]
+    }, {
+      "type": "StartStage",
+      "inputs": {
+        "stage": {
+          "var": "stage"
+        }
+      },
+      "next": [2]
+    }, {
+      "type": "Race",
+      "params": {
+        "count": 3
+      },
+      "inputs": {
+        "target0": {
+          "var": "stageClear"
+        },
+        "target1": {
+          "var": "playerDown"
+        },
+        "target2": {
+          "var": "panSupply"
+        }
+      },
+      "next": [3, 4, -1]
+    }, {
+      "type": "PlayTune",
+      "inputs": {
+        "notes": {
+          "const": "ceg.egC",
+          "type": "string"
+        }
+      },
+      "next": [5]
+    }, {
+      "type": "PlayTune",
+      "inputs": {
+        "notes": {
+          "const": "g.e.c",
+          "type": "string"
+        }
+      },
+      "next": [6]
+    }, {
+      "type": "ShowBanner",
+      "inputs": {
+        "text": {
+          "const": "CLEAR!",
+          "type": "string"
+        },
+        "seconds": {
+          "const": 1.8,
+          "type": "float"
+        }
+      },
+      "next": [8]
+    }, {
+      "type": "ShowBanner",
+      "inputs": {
+        "text": {
+          "const": "GAME OVER",
+          "type": "string"
+        },
+        "seconds": {
+          "const": 2.2,
+          "type": "float"
+        }
+      },
+      "next": [-1]
+    }, {
+      "type": "IsLastStage"
+    }, {
+      "type": "Branch",
+      "inputs": {
+        "condition": {
+          "node": 7,
+          "port": 0
+        }
+      },
+      "next": [9, 12]
+    }, {
+      "type": "ShowBanner",
+      "inputs": {
+        "text": {
+          "const": "THE END",
+          "type": "string"
+        },
+        "seconds": {
+          "const": 5,
+          "type": "float"
+        }
+      },
+      "next": [10]
+    }, {
+      "type": "Set",
+      "params": {
+        "variable": "stage"
+      },
+      "inputs": {
+        "value": {
+          "const": 1,
+          "type": "int"
+        }
+      },
+      "next": [-1]
+    }, {
+      "type": "AddInt",
+      "inputs": {
+        "operands": [{
+            "var": "stage"
+          }, {
+            "const": 1,
+            "type": "int"
+          }]
+      }
+    }, {
+      "type": "Set",
+      "params": {
+        "variable": "stage"
+      },
+      "inputs": {
+        "value": {
+          "node": 11,
+          "port": 0
+        }
+      },
+      "next": [-1]
+    }]
+}

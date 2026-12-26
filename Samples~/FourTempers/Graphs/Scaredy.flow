@@ -1,0 +1,143 @@
+{
+  "format": 1,
+  "name": "Scaredy",
+  "entry": 0,
+  "variables": [{
+      "name": "attack",
+      "type": "instance",
+      "value": "Attack"
+    }],
+  "imports": [{
+      "name": "Attack",
+      "path": "Attack.flow",
+      "guid": "23068defbe71b0446872aea8e8e8349a"
+    }],
+  "nodes": [{
+      "type": "Start",
+      "next": [1]
+    }, {
+      "type": "Wander",
+      "inputs": {
+        "sight": {
+          "const": 7,
+          "type": "float"
+        },
+        "angle": {
+          "const": 80,
+          "type": "float"
+        },
+        "speed": {
+          "const": 2.6,
+          "type": "float"
+        },
+        "seconds": {
+          "const": 3,
+          "type": "float"
+        }
+      },
+      "next": [4, 2]
+    }, {
+      "type": "Say",
+      "inputs": {
+        "text": {
+          "const": "La la la~",
+          "type": "string"
+        },
+        "seconds": {
+          "const": 0.6,
+          "type": "float"
+        }
+      },
+      "next": [-1]
+    }, {
+      "type": "PlayerHasPan"
+    }, {
+      "type": "Branch",
+      "inputs": {
+        "condition": {
+          "node": 3,
+          "port": 0
+        }
+      },
+      "next": [5, 8]
+    }, {
+      "type": "Say",
+      "inputs": {
+        "text": {
+          "const": "EEEK!",
+          "type": "string"
+        },
+        "seconds": {
+          "const": 0.15,
+          "type": "float"
+        }
+      },
+      "next": [6]
+    }, {
+      "type": "RunAway",
+      "inputs": {
+        "speed": {
+          "const": 7.8,
+          "type": "float"
+        },
+        "seconds": {
+          "const": 2.5,
+          "type": "float"
+        }
+      },
+      "next": [7, -1]
+    }, {
+      "type": "CallWith",
+      "params": {
+        "args": ["windUp", "recovery"]
+      },
+      "inputs": {
+        "target": {
+          "var": "attack"
+        },
+        "values": [{
+            "const": 0.35,
+            "type": "float"
+          }, {
+            "const": 0.8,
+            "type": "float"
+          }]
+      },
+      "next": [-1]
+    }, {
+      "type": "ChasePlayer",
+      "inputs": {
+        "within": {
+          "const": 2.3,
+          "type": "float"
+        },
+        "speed": {
+          "const": 3.4,
+          "type": "float"
+        },
+        "seconds": {
+          "const": 2,
+          "type": "float"
+        }
+      },
+      "next": [9, -1]
+    }, {
+      "type": "CallWith",
+      "params": {
+        "args": ["windUp", "recovery"]
+      },
+      "inputs": {
+        "target": {
+          "var": "attack"
+        },
+        "values": [{
+            "const": 0.85,
+            "type": "float"
+          }, {
+            "const": 1.2,
+            "type": "float"
+          }]
+      },
+      "next": [-1]
+    }]
+}

@@ -123,8 +123,16 @@ namespace Dynein.Authoring
         static void OnStarted(GraphExecution execution)
         {
             live.Add(execution);
-            // 子孫(サブグラフ)の実行は選択より後に始まるので、ここで追跡対象へ加える
-            if (roots.Count > 0 && IsDescendantOfTrackedRoot(execution)) GraphRunVisualizer.Track(execution);
+            // 選択より後に始まる実行を追跡対象へ加える。
+            // root は選択 GameObject のもの(C# から繰り返し実行するグラフの2回目以降など)、それ以外は追跡中の実行の子孫
+            if (execution.parent == null)
+            {
+                var selected = Selection.activeGameObject;
+                if (!enabled || selected == null || ResolveOwner(execution.context.owner) != selected) return;
+                roots.Add(execution);
+            }
+            else if (!IsDescendantOfTrackedRoot(execution)) return;
+            GraphRunVisualizer.Track(execution);
         }
 
         static void OnNodeEntered(GraphExecution execution) => GraphRunVisualizer.OnNodeEntered(execution);

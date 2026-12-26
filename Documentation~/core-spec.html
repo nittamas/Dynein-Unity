@@ -517,7 +517,8 @@ also be used; an unregistered name is a compile error.</p>
 
 <p>The list of subgraphs this graph references as types. <code>name</code> is the
 type name — by convention, the <code>.flow</code> filename without its extension
-— and <code>path</code> is a hint to where it is.</p>
+— and <code>path</code> is a hint to where it is. <code>guid</code> is an optional
+second hint: a host-specific identifier of the same file.</p>
 
 <ul>
   <li>Compilation itself does not read imports; subgraphs are compiled lazily on
@@ -532,8 +533,11 @@ type name — by convention, the <code>.flow</code> filename without its extensi
   rooted at the host's root (in the reference implementation, one starting with
   <code>Assets/</code> or <code>Packages/</code>) may also be accepted.</li>
   <li>Resolving <code>path</code> is left to the host's asset machinery. The
-  reference implementation resolves it to an asset reference at import time and
-  never uses the path again.</li>
+  reference implementation resolves it to an asset reference at import time. It
+  tries <code>path</code> first and falls back to <code>guid</code> (the Unity
+  asset GUID), so that moving or renaming only the referenced file also survives.
+  A host may ignore <code>guid</code>, and a <code>.flow</code> without it is
+  valid.</li>
 </ul>
 
 <h2 id="types">6. Type system</h2>

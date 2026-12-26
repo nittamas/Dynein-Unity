@@ -1,0 +1,12 @@
+{
+  "format": 1,
+  "name": "PlayerDownWatch",
+  "entry": 0,
+  "nodes": [{
+      "type": "Start",
+      "next": [1]
+    }, {
+      "type": "WaitForPlayerDown",
+      "next": [-1]
+    }]
+}

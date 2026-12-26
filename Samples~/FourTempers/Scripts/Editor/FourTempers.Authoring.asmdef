@@ -1,0 +1,12 @@
+{
+    "name": "FourTempers.Authoring",
+    "rootNamespace": "FourTempers.Authoring",
+    "references": [
+        "Dynein",
+        "Dynein.Authoring",
+        "FourTempers"
+    ],
+    "includePlatforms": [
+        "Editor"
+    ]
+}
