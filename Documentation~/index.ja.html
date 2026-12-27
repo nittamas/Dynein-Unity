@@ -1,0 +1,197 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Dynein — はじめに</title>
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<div class="page">
+
+<header class="masthead">
+  <img class="logo" src="Dynein.png" alt="" width="1024" height="1024">
+  <h1>Dynein</h1>
+  <p class="tagline">AI時代にこそ、仕様書のように読めるノードグラフを</p>
+</header>
+
+<nav class="guide-nav" aria-label="ドキュメント">
+  <span aria-current="page">はじめに</span>
+  <a href="graphs.ja.html">グラフの使い方</a>
+  <a href="nodes.ja.html">ノードリファレンス</a>
+  <a href="extension.ja.html">C# での実行と拡張</a>
+  <a href="core-spec.ja.html">コア仕様書</a>
+  <a href="index.html" hreflang="en" lang="en">English</a>
+</nav>
+
+<div class="layout">
+<nav class="toc" aria-label="このページの目次">
+  <h2>このページの目次</h2>
+  <ol>
+    <li><a href="#what">Dynein とは</a></li>
+    <li><a href="#features">特徴</a></li>
+    <li><a href="#name">名称の由来</a></li>
+    <li><a href="#requirements">動作要件とインストール</a></li>
+    <li><a href="#quickstart">クイックスタート</a></li>
+    <li><a href="#docs">次に読むもの</a></li>
+  </ol>
+</nav>
+
+<main>
+
+<h2 id="what">1. Dynein とは</h2>
+
+<p>Dynein（ダイニン）は、ノードグラフ型プログラミング環境です。</p>
+
+<p>AI がプログラムを書けるようになった今も、どんな仕様にするかを考え、実際にどう動くかを確かめるのは人間です。</p>
+
+<p><strong>実際に動くプログラムそのものを、仕様書のように読めたらどうだろう。</strong><br>
+Dynein は、そんなノードグラフを目指して作られました。</p>
+
+<figure>
+  <img src="hit-watch.png" width="1155" height="441" alt="Race の Target 1 に hitWatch、Target 2 に temper を接続し、Finished 1 から If を経て KnockOut または Stagger に進むグラフ">
+</figure>
+
+<h2 id="features">2. 特徴</h2>
+
+<h3>用途別に最適化できる</h3>
+
+<p>プロジェクトごとにノードや型を拡張し、敵の挙動用、UI フロー用といった用途別のセット（<a href="extension.ja.html#flowsets">Flow Set</a>）を作れます。
+たとえば、敵の攻撃を設計する人には「剣を構える」「斬りかかる」など、その仕様を表現するのに必要なノードだけを用意できます。</p>
+
+<h3>時間経過を前提とする</h3>
+
+<p>「剣を構える」「1秒待つ」「斬りかかる」の順にノードをつなぎます。剣を構える動作に時間がかかっても、その動作が終わってから1秒待ち、次の動作に進みます。
+  このように直感的に動作を並べて作ることができます。
+</p>
+
+<h3>グラフを型として使える</h3>
+
+<p>グラフを型とする変数を作ることができるので、別のグラフからメンバを通して値を渡したり、結果を受け取ったりできます。
+グラフ自体もメンバにできるので、一部の動作だけを差し替えるといったこともできます。</p>
+
+<h3 id="race">割り込みを足しやすい Race</h3>
+
+<p>Dynein には、<code>Race</code>という仕組みがあります。複数のグラフを並行して実行し、どれか一つが終了すると残りを停止します。最初に終了したグラフに応じて、その後の処理を分岐できます。</p>
+
+<figure id="fig-race">
+  <svg class="race" viewBox="0 0 700 230" role="img" aria-labelledby="race-title">
+    <title id="race-title">攻撃動作とヒット検知を同時に始め、ヒットした時点で両方を終えてダメージリアクションへ進む時間の流れ</title>
+    <text x="20" y="66">攻撃動作</text>
+    <rect class="run" x="120" y="42" width="270" height="38" rx="6"/>
+    <text x="146" y="66">攻撃中</text>
+    <rect class="cut" x="394" y="42" width="130" height="38" rx="6"/>
+    <text class="mute" x="455" y="66" text-anchor="middle">ここで中止</text>
+
+    <text x="20" y="122">ヒット検知</text>
+    <rect class="run" x="120" y="98" width="270" height="38" rx="6"/>
+    <text x="146" y="122">攻撃を受けるのを待つ</text>
+
+    <path class="hit" d="M392 32 V168 H432"/>
+    <path class="hit" d="M414 162 L432 168 L414 174"/>
+    <text x="400" y="23" text-anchor="middle">ヒット検知が先に終わる</text>
+
+    <rect class="next" x="436" y="149" width="200" height="38" rx="6"/>
+    <text x="536" y="173" text-anchor="middle">ダメージリアクション</text>
+
+    <path class="axis" d="M110 206 H690"/>
+    <path class="axis" d="M683 201 L690 206 L683 211"/>
+    <text class="mute" x="20" y="211">時間</text>
+  </svg>
+  <figcaption>敵の攻撃中に被弾した例です。攻撃動作が先に終わった場合は、ひるまずに次の行動へ進みます。</figcaption>
+</figure>
+
+<p>パリィされたときにも攻撃を中断したい場合は、同じ <code>Race</code> に「パリィ検知」とその分岐先をつなぐだけで、「攻撃動作」の中身はそのまま使えます。
+詳しくは<a href="graphs.ja.html#race">「Race で動作を中断する」</a>をご覧ください。</p>
+
+<h3>コア仕様は環境に依存しない</h3>
+
+<p>現在は Unity 向けに提供しています。コアの仕様は特定の環境に依存しないように設計しており、今後は Unreal Engine、Godot、UniDx などへの移植も計画しています。</p>
+
+<p>Unity ではグラフの編集に Graph Toolkit を使います。保存時に実行用の <code>.flow</code> ファイルへ変換するため、グラフを実行する際は Graph Toolkit のバージョン更新の影響を受けにくくなっています。</p>
+
+<h2 id="name">3. 名称の由来</h2>
+
+<p>Dynein は、ノードからノードへ一歩ずつ進みながら、データを運びます。その様子を、細胞内でさまざまな物質を運ぶモータータンパク質「ダイニン」になぞらえて名付けました。</p>
+
+<h2 id="requirements">4. 動作要件とインストール</h2>
+
+<p><strong>Unity 6000.7 以降</strong>と <a href="https://github.com/Cysharp/UniTask">UniTask</a> が必要です。Graph Toolkit は Unity に同梱されています。UniTask は自動でインストールされないため、別途追加してください。</p>
+
+<p id="status">このドキュメントは <strong>0.1.0</strong> を対象としています。1.0 までは API の互換性を損なう変更が入る可能性があります。更新時は<a href="../CHANGELOG.ja.md">変更履歴</a>をご確認ください。</p>
+
+<p>Git URL で導入する場合は、<code>Packages/manifest.json</code> の既存の <code>dependencies</code> に、次の2項目を追加してください。UniTask を導入済みの場合は、Dynein の項目だけを追加します。</p>
+
+<pre><code>{
+  "dependencies": {
+    "com.cysharp.unitask": "https://github.com/Cysharp/UniTask.git?path=src/UniTask/Assets/Plugins/UniTask#2.5.11",
+    "com.tankenworks.dynein": "https://github.com/nittamas/Dynein-Unity.git#v0.1.0"
+  }
+}</code></pre>
+
+<h2 id="quickstart">5. クイックスタート</h2>
+
+<p><strong>再生すると3秒後に Cube が消える</strong>グラフを作ります。ここからは Unity 用の標準ノードだけを使います。</p>
+
+<h3>グラフを作る</h3>
+
+<ol>
+  <li>Project ウィンドウで保存先を選び、<code>Assets &gt; Create &gt; Dynein &gt; Unity Flow Graph</code> から <code>HideCube</code> を作成します。</li>
+  <li>作成したアセットをダブルクリックしてグラフを開きます。最初から置かれている <code>Start</code> に加えて、ノードライブラリから <code>Wait</code> と <code>SetActive</code> を追加します。</li>
+  <li><code>Start</code> の <code>out</code> を <code>Wait</code> の <code>in</code> に、<code>Wait</code> の <code>out</code> を <code>SetActive</code> の <code>in</code> につなぎます。</li>
+  <li><code>Wait</code> の <code>seconds</code> に <code>3</code> を入力します。<code>SetActive</code> の <code>active</code> はチェックを外し、<code>target</code> は未接続のままにします。これで、グラフを実行する GameObject 自身が非アクティブになります。</li>
+</ol>
+
+<figure>
+  <img src="start-flow.png" width="784" height="223" alt="Start、Wait、SetActive の順につなぎ、seconds を 3、active をオフにしたグラフ">
+  <figcaption>黄色の線を左からたどると、3秒待ってから Cube を非アクティブにする流れが分かります。</figcaption>
+</figure>
+
+<h3>Cube に設定する</h3>
+
+<ol>
+  <li>グラフを保存します。編集用の <code>HideCube.unityflowgraph</code> と同じフォルダに、実行用の <code>HideCube.flow</code> が生成されます。</li>
+  <li>シーンに Cube を作り、カメラに映る位置に置きます。Cube に <code>DyneinFlowRunner</code> コンポーネントを追加します。</li>
+  <li>Inspector の <code>Graphs</code> に要素を一つ追加し、<code>Graph</code> に<strong>実行用の <code>HideCube.flow</code></strong> を指定します。「タイミング」（<code>Timing</code>）は既定の <code>On Enable</code> のままにします。</li>
+</ol>
+
+<figure>
+  <img src="start-inspector.png" width="814" height="678" alt="Cube の Dynein Flow Runner に HideCube（Graph Runtime Asset）を割り当て、タイミングを On Enable にした状態">
+  <figcaption>図の左下に並ぶ二つの <code>HideCube</code> のうち、左が実行用、白い紙のアイコンが付いた右が編集用です。実行用を指定すると、Inspector に <code>HideCube (Graph Runtime Asset)</code> と表示されます。</figcaption>
+</figure>
+
+<h3>動きを確かめる</h3>
+
+<p>シーンを再生し、約3秒後に Cube が消えて Hierarchy で非アクティブになれば成功です。再生中に Cube を再びアクティブにすると、<code>OnEnable</code> でグラフが先頭から実行され、また3秒後に消えます。</p>
+
+<p>グラフを開いたまま再生し、Hierarchy で Cube を選ぶと、実行中のノードが強調表示されます。<code>Wait</code> で待っている様子を確認してみてください。</p>
+
+<details>
+  <summary>Cube が消えないときは</summary>
+  <ul>
+    <li><code>.flow</code> が見つからない場合は、Console のエラーを確認してください。編集用アセットを右クリックし、<code>Dynein &gt; Convert To Runtime Data</code> から手動で変換することもできます。変換に失敗した場合、以前に生成された <code>.flow</code> は更新されません。</li>
+    <li>Cube とコンポーネントが有効で、<code>Graph</code> に実行用アセットが設定されているか確認します。</li>
+    <li><code>Wait</code> はゲーム内の時間で待ちます。時間が進んでいるか、<code>SetActive</code> の <code>active</code> がオフかも確認します。</li>
+  </ul>
+</details>
+
+<h2 id="docs">6. 次に読むもの</h2>
+
+<ul>
+  <li><a href="graphs.ja.html">グラフの使い方</a>では、Cube が消えるまでの時間をランダムに変えながら、実行の順序と値の受け渡しを学べます。</li>
+  <li><a href="nodes.ja.html">ノードリファレンス</a>では、標準ノードの用途と主な設定・入出力を確認できます。</li>
+  <li><a href="extension.ja.html">C# での実行と拡張</a>では、コードからグラフを動かす方法や、用途に合わせてノードや型を追加する仕組みを紹介します。</li>
+  <li><a href="core-spec.ja.html">コア仕様書</a>には、実行モデルや <code>.flow</code> の仕様がまとまっています。別の環境に移植するときにご参照ください。</li>
+</ul>
+
+</main>
+</div>
+
+<footer class="pagefoot">
+  <span><a href="index.ja.html">Dynein</a> · <a href="../README.ja.md">README</a> · <a href="../CHANGELOG.ja.md">変更履歴</a></span>
+  <span><a href="../LICENSE.md">MIT License</a> · © 2026 Masahiro Nitta</span>
+</footer>
+
+</div>
+</body>
+</html>

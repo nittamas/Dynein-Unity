@@ -1,0 +1,981 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Dynein コア仕様書</title>
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<div class="page">
+
+<header class="masthead">
+  <img class="logo" src="Dynein.png" alt="" width="1024" height="1024">
+  <h1>Dynein ／ コア仕様書</h1>
+  <p class="tagline">実行モデル・ランタイムフォーマット・型システム・標準ノード・オブジェクトモデル</p>
+</header>
+
+<nav class="guide-nav" aria-label="ドキュメント">
+  <a href="index.ja.html">はじめに</a>
+  <a href="graphs.ja.html">グラフの使い方</a>
+  <a href="nodes.ja.html">ノードリファレンス</a>
+  <a href="extension.ja.html">C# での実行と拡張</a>
+  <span aria-current="page">コア仕様書</span>
+  <a href="core-spec.html" hreflang="en" lang="en">English</a>
+</nav>
+
+<div class="layout">
+
+<nav class="toc">
+  <h2>このページの目次</h2>
+  <ol>
+    <li><a href="#scope">目的とスコープ</a></li>
+    <li><a href="#terms">用語</a></li>
+    <li><a href="#execution">実行モデル</a></li>
+    <li><a href="#host">ホストが提供するプリミティブ</a></li>
+    <li><a href="#format">ランタイムフォーマット (format 1)</a></li>
+    <li><a href="#types">型システム</a></li>
+    <li><a href="#nodes">標準ノードの意味論</a></li>
+    <li><a href="#objects">オブジェクトモデル(サブグラフ = 型)</a></li>
+    <li><a href="#platform">Platform Module の要求仕様</a></li>
+    <li><a href="#conformance">準拠レベル</a></li>
+    <li><a href="#tests">適合テスト</a></li>
+  </ol>
+</nav>
+
+<main>
+
+<h2 id="scope">1. 目的とスコープ</h2>
+
+<p>Dynein は、ノードグラフとして記述された振る舞いをテキストデータ(<code>.flow</code>)
+から実行する軽量ランタイムである。この文書は Dynein の最下層(<strong>Core</strong>)を
+定義する:</p>
+
+<ul>
+  <li>ランタイムフォーマット(format 1)の構文と意味</li>
+  <li>実行モデル(フロー実行・データ pull 評価・キャンセル・エラー方針)</li>
+  <li>型システム(型名と型変換)の規則</li>
+  <li>標準ノードの意味論</li>
+  <li>オブジェクトモデル(サブグラフ = 型)の意味論</li>
+  <li>ホスト環境が提供すべきプリミティブ(= Platform Module への要求。
+  <a href="#host">§4</a> / <a href="#platform">§9</a>)</li>
+</ul>
+
+<p><strong>スコープ外</strong>: エディタ(グラフの編集・エクスポート)。エディタは
+Authoring 層(<a href="#layers">§1.2</a>)の一実装にすぎず、手書き・別ツール生成・
+プログラム生成(LLM 等)の JSON も等価に扱われる。環境固有ノード(Unity 標準ノード等)は
+各 Platform Module の文書に属する。</p>
+
+<h3 id="naming">1.1 名称と表記規則</h3>
+
+<ul>
+  <li>名称は <strong>Dynein</strong>。文書・namespace・asmdef のいずれも同じ表記を使う</li>
+  <li>UPM のパッケージ名は逆ドメイン規約により <strong><code>com.tankenworks.dynein</code></strong></li>
+  <li><code>.flow</code> のランタイム型名(<code>Start</code> / <code>AddInt</code> 等)は
+  <strong>フォーマット契約の一部</strong>である。C# 実装の型名(<code>Graph*</code>)は
+  製品名ではなく「グラフ」という概念の記述であり、両者は別物として扱う</li>
+</ul>
+
+<h3 id="layers">1.2 層構造</h3>
+
+<p>Dynein は4層で構成される。この文書が定義するのは <strong>Core 層</strong>のみ。</p>
+
+<div class="tablewrap">
+<table>
+  <thead>
+    <tr><th>層</th><th>名称</th><th>役割</th><th>依存</th></tr>
+  </thead>
+  <tbody>
+    <tr>
+      <td>L0</td><td><strong>Core</strong>(コア)</td>
+      <td>言語仕様・実行モデル・型システム・標準ノード・オブジェクトモデル・ランタイム
+      フォーマット。仕様(<strong>Core Spec</strong> = この文書)と言語ごとの実装
+      (<strong>Core Runtime</strong>。C# 版が参照実装)に分かれる</td>
+      <td>なし(ホストプリミティブを「要求」として定義するだけ)</td>
+    </tr>
+    <tr>
+      <td>L1</td><td><strong>Flow Set</strong>(用途セット)+
+      <strong>Extension Spec</strong>(拡張仕様)</td>
+      <td>用途ごとのノード・型の拡張単位と、その作り方の仕様。拡張の概念(レジストリ・
+      型登録・ノード契約)は Core Spec が定め、手段(C# なら asmdef + 属性)は言語ごとの
+      Extension Spec が定める</td>
+      <td>Core(+必要なら Platform Module)</td>
+    </tr>
+    <tr>
+      <td>L2</td><td><strong>Platform Module</strong>(プラットフォーム統合)</td>
+      <td>環境ごとの基本拡張 = ホストアダプタ(<a href="#platform">§9</a> の要求の実装)
+      + その環境の標準 Flow Set + 実行コンポーネント</td>
+      <td>Core</td>
+    </tr>
+    <tr>
+      <td>L3</td><td><strong>Authoring</strong>(フロー編集環境)</td>
+      <td><code>.flow</code> を生成する手段一式。グラフエディタ(Unity Graph Toolkit
+      実装等)・手書き JSON・プログラム生成(LLM 等)はすべて同格の Authoring 実装。
+      同じ環境に複数の実装があってよい</td>
+      <td>Core のフォーマット + 編集対象の Flow Set 定義</td>
+    </tr>
+  </tbody>
+</table>
+</div>
+
+<div class="note">
+  <span class="label">依存の鉄則</span>
+  <p><strong>ランタイムは Authoring を知らない。層をまたぐ契約は「<code>.flow</code>
+  フォーマット」と「ホストプリミティブ(<a href="#host">§4</a> /
+  <a href="#platform">§9</a>)」の2つだけ。</strong></p>
+</div>
+
+<h2 id="terms">2. 用語</h2>
+
+<div class="tablewrap">
+<table>
+  <thead>
+    <tr><th>用語</th><th>意味</th></tr>
+  </thead>
+  <tbody>
+    <tr><td>Flow(フロー)</td>
+        <td><code>.flow</code> 1つ分のデータ(実行単位)。型として参照されるときは
+        「グラフ型」と呼ぶ</td></tr>
+    <tr><td>定義(GraphDefinition)</td>
+        <td>Flow のテキストをコンパイルした結果。イミュータブルで共有可能</td></tr>
+    <tr><td>インスタンス(GraphInstance)</td>
+        <td>実行1回分のノードインスタンス群と状態</td></tr>
+    <tr><td>コンテキスト(GraphContext)</td>
+        <td>変数(ブラックボード)+ ホスト参照(owner / bindings / graphTypes)+
+        型システム参照</td></tr>
+    <tr><td>フローノード</td><td>実行ピンを持つノード。実行順に非同期で進む</td></tr>
+    <tr><td>データノード</td>
+        <td>実行ピンを持たないデータ処理用ノード。読まれた瞬間に pull 評価される</td></tr>
+    <tr><td>Flow Set(用途セット)</td>
+        <td>ノードレジストリ(型名→ノード実装)+ 型システムの組。1つのオブジェクトで
+        表す</td></tr>
+    <tr><td>Platform Module</td>
+        <td>環境ごとの基本拡張(<a href="#layers">§1.2</a> の L2)。ホストプリミティブの
+        実装者</td></tr>
+    <tr><td>Authoring</td><td><code>.flow</code> を生成する手段(§1.2 の L3)</td></tr>
+    <tr><td>ホスト</td>
+        <td>ランタイムを組み込み、実行を起動し、プリミティブ(<a href="#host">§4</a>)を
+        提供する側。実体は通常 Platform Module</td></tr>
+  </tbody>
+</table>
+</div>
+
+<h2 id="execution">3. 実行モデル</h2>
+
+<h3>3.1 コンパイルと実行の分離</h3>
+
+<ul>
+  <li>テキスト → 定義のコンパイルは実行前に行う。内容: JSON 解析、ノード型名の
+  解決(レジストリ)、リテラルの型変換、params のフィールド注入準備、データノード循環の
+  検出(コンパイルエラー)</li>
+  <li>定義は共有・イミュータブル。同じ定義の同時多重実行を許す(状態はインスタンスと
+  コンテキストに分離)</li>
+  <li>コンパイルエラーはフォーマットエラーとしてホストに通知される(実行は開始されない)</li>
+</ul>
+
+<h3>3.2 フローノードとデータノード</h3>
+
+<ul>
+  <li><strong>フローノード</strong>:
+  <code>ExecuteAsync(context, cancel) → 進む実行出力ポート番号</code> を持つ。フレームを
+  またいでよい(非同期)</li>
+  <li><strong>データノード</strong>: <code>Evaluate(context)</code> で出力ポートへ値を書く。
+  <strong>同期で評価する</strong>。グラフやゲームの状態を変更する処理は原則フローノードに置く。
+  Time / Random のような値は pull されるたびに再取得・再抽選される</li>
+  <li>データノード同士の循環参照はコンパイル時に拒否する</li>
+</ul>
+
+<h3>3.3 pull 評価</h3>
+
+<ul>
+  <li>フローノードが入力を読んだ瞬間に、接続されたデータノードが(推移的に)評価される</li>
+  <li><strong>毎回再評価・キャッシュなし</strong>。同じ入力を2回読めばデータノードは
+  2回評価される</li>
+  <li>評価は同期で完了しなければならない</li>
+</ul>
+
+<h3>3.4 実行の進行</h3>
+
+<ol>
+  <li>実行開始時: 変数宣言のデフォルト値を「<strong>未設定の変数のみ</strong>」コンテキストへ
+  書く(ホストの事前注入が優先)。続いて、開始時の代入式(<code>init</code>
+  <a href="#variables">§5.4</a>)を持つ全変数を<strong>宣言順に</strong>評価して上書きする</li>
+  <li><code>entry</code> のノード(省略時は型 <code>Start</code> のノード)から実行を
+  開始する</li>
+  <li>各フローノードの返した実行出力ポート番号に対応する <code>next</code> の遷移先へ進む</li>
+  <li>遷移先が <code>-1</code>、実行出力が未接続、または返された実行出力ポート番号に対応する
+  <code>next</code> がない場合は正常終了(Completed)。<code>next</code> に範囲外のノード番号や
+  データノードが指定されている場合はコンパイルエラー</li>
+  <li>実行終了時: ローカルの非同期処理の停止・合流を待ち、終了時の代入式(<code>exit</code>)を宣言順に評価する。
+  Completed / Cancelled / Faulted のいずれでも行い、評価が終わってから実行終了を通知する</li>
+</ol>
+
+<h3 id="cancellation">3.5 キャンセル</h3>
+
+<p>キャンセルは2段ある:</p>
+
+<div class="tablewrap">
+<table>
+  <thead>
+    <tr><th>種類</th><th>意味論</th></tr>
+  </thead>
+  <tbody>
+    <tr>
+      <td><strong>ホストキャンセル</strong>(ハードキャンセル)</td>
+      <td>ホストのキャンセル通知(トークン等)が実行全体を停止する(Cancelled)。
+      呼び出し先(<a href="#objects">§8</a>)にも伝播する</td>
+    </tr>
+    <tr>
+      <td><strong>ブランチキャンセル</strong></td>
+      <td>実行中のサブグラフインスタンス1つのフローだけを停止する(<code>Cancel</code>
+      ノード <a href="#object-nodes">§8.2</a>、またはホスト API)。停止されたフローは
+      Cancelled で終了するが、それを待っていた呼び出し元は<strong>続行する</strong>
+      (Faulted と同じ規約 <a href="#errors">§3.7</a>)。停止は対象が呼び出していた子フロー
+      (Call / Spawn)へも伝播する</td>
+    </tr>
+  </tbody>
+</table>
+</div>
+
+<p>共通の規則:</p>
+
+<ul>
+  <li>ノードは待機中のどの時点でもキャンセルされうる前提で実装し、副作用の後始末は実装内の
+  try/finally 規約で行う</li>
+  <li>実行途中状態の保存・復元(サスペンド)はない。再開は最初から。ただしインスタンスの
+  メンバはフロー停止後も保持される(<a href="#object-errors">§8.4</a>)</li>
+</ul>
+
+<h3>3.6 同期ループ保険</h3>
+
+<ul>
+  <li>フローノードを <strong>64 ステップ</strong>実行するごとに、1回スケジューラへ
+  制御を返す(1フレーム yield)。無限同期ループでホストが固まることを防ぐ</li>
+</ul>
+
+<h3 id="errors">3.7 エラー処理方針</h3>
+
+<ul>
+  <li><strong>実行時の不備(型未解決・null 入力・メンバなし等)は「警告して続行」</strong>が
+  原則。値の読み出しに失敗した入力は要求側の既定値になる</li>
+  <li>多くの入力不備の警告は<strong>ノードインスタンスごとに1回</strong>(WarnOnce)。
+  実行単位でリセットされる。0除算や Clamp の上下限逆転など、評価ごとに警告する場合もある</li>
+  <li>ノードが例外を投げた場合、その実行は Faulted で終了する(エラーはログされる)。
+  呼び出し元グラフがある場合(<a href="#objects">§8</a>)、呼び出し元は続行する</li>
+  <li>終了理由は Completed / Cancelled / Faulted の3値</li>
+</ul>
+
+<h2 id="host">4. ホストが提供するプリミティブ</h2>
+
+<p>移植時に環境ごとの実装が必要なのは以下だけである(それ以外のランタイムはエンジン非依存に
+実装できる)。各項目の詳細な要求は <a href="#platform">§9</a>(Platform Module の要求仕様)で
+定める。</p>
+
+<div class="tablewrap">
+<table>
+  <thead>
+    <tr><th>プリミティブ</th><th>義務</th><th>参照実装(Unity)</th></tr>
+  </thead>
+  <tbody>
+    <tr><td>ロガー</td><td>通常ログ・警告・エラーの出力先</td><td><code>Debug.Log*</code></td></tr>
+    <tr><td>スケジューラ: 秒待機</td>
+        <td>ゲーム時間(タイムスケール適用)で seconds 待つ</td>
+        <td>UniTask.Delay(DeltaTime)</td></tr>
+    <tr><td>スケジューラ: フレーム待機</td>
+        <td>更新サイクル n 回分待つ。「フレーム」の定義はホストの更新単位</td>
+        <td>UniTask.DelayFrame</td></tr>
+    <tr><td>スケジューラ: 観測境界</td>
+        <td>そのフレームの更新処理がすべて終わった後の地点まで待つ(Race の勝者判定)</td>
+        <td>UniTask.Yield(LastPostLateUpdate)</td></tr>
+    <tr><td>非同期実行基盤</td><td>フローノードの await 実行とキャンセル伝播</td>
+        <td>UniTask + CancellationToken</td></tr>
+    <tr><td>アセット解決</td>
+        <td><code>.flow</code> テキストの取得と imports の参照解決
+        (<a href="#imports">§5.6</a>)</td>
+        <td>GraphRuntimeAsset + インポータ</td></tr>
+    <tr><td>ホストオブジェクト連携(任意)</td>
+        <td>owner / bindings / メンバアクセス / 呼び出し
+        (<a href="#host-objects">§8.5</a>)</td>
+        <td>C# リフレクション等</td></tr>
+  </tbody>
+</table>
+</div>
+
+<p>Log / Wait / WaitFrame の処理はホストプリミティブにより定義する。Join / Race の待機、
+警告の出力先、同期ループの中断点もランタイム内部でロガーとスケジューラを使う。</p>
+
+<p>C# の参照実装では、Core が <code>IGraphLogger</code> / <code>IGraphScheduler</code> と
+差し込み口 <code>GraphHost</code> を定義し、Platform Module が起動時に実装を登録する。
+ロガーは未登録なら標準出力へ書き、スケジューラは未登録で待機するとエラーになる。</p>
+
+<h2 id="format">5. ランタイムフォーマット (format 1)</h2>
+
+<p>エンコーディングは UTF-8 の JSON テキスト。トップレベルはオブジェクト。</p>
+
+<pre><code>{
+  "format": 1,
+  "name": "Sample",
+  "entry": 0,
+  "variables": [
+    { "name": "count", "type": "int", "value": 2 }
+  ],
+  "imports": [
+    { "name": "sub", "path": "sub.flow" }
+  ],
+  "nodes": [
+    { "type": "Start", "next": [1] },
+    { "type": "Set", "params": { "variable": "count" },
+      "inputs": { "value": { "node": 2, "port": 0 } }, "next": [-1] },
+    { "type": "AddInt",
+      "inputs": { "operands": [ { "var": "count" }, { "const": 3, "type": "int" } ] } }
+  ]
+}</code></pre>
+
+<h3>5.1 トップレベル</h3>
+
+<div class="tablewrap">
+<table>
+  <thead>
+    <tr><th>フィールド</th><th>必須</th><th>意味</th></tr>
+  </thead>
+  <tbody>
+    <tr><td><code>format</code></td><td>✓</td><td>フォーマット版数。本仕様は 1</td></tr>
+    <tr><td><code>name</code></td><td>—</td><td>グラフ名(ログ・型名解決の表示用)</td></tr>
+    <tr><td><code>entry</code></td><td>—</td>
+        <td>開始ノード番号(フローノード必須)。省略時は <code>"type": "Start"</code> の
+        最初のノード</td></tr>
+    <tr><td><code>variables</code></td><td>—</td>
+        <td>変数宣言の配列(<a href="#variables">§5.4</a>)</td></tr>
+    <tr><td><code>imports</code></td><td>—</td>
+        <td>参照サブグラフの配列(<a href="#imports">§5.6</a>)</td></tr>
+    <tr><td><code>nodes</code></td><td>✓</td>
+        <td>ノード定義の配列。<strong>配列インデックスがノード番号</strong></td></tr>
+  </tbody>
+</table>
+</div>
+
+<h3>5.2 ノード</h3>
+
+<div class="tablewrap">
+<table>
+  <thead>
+    <tr><th>フィールド</th><th>意味</th></tr>
+  </thead>
+  <tbody>
+    <tr><td><code>type</code></td>
+        <td>ノード型名。用途セット(レジストリ)の登録名。未登録はコンパイルエラー</td></tr>
+    <tr><td><code>params</code></td>
+        <td>接続できない静的設定。ノード実装の公開フィールドへ注入する(型変換は
+        コンパイル時)</td></tr>
+    <tr><td><code>inputs</code></td>
+        <td>データ入力(名前引き)。値は <a href="#inputs">§5.3</a> の3形態。可変個入力は
+        配列</td></tr>
+    <tr><td><code>next</code></td>
+        <td>実行出力ポート番号順の遷移先ノード番号の配列。<code>-1</code> または未接続で
+        終了。<strong>データノードは持てない</strong></td></tr>
+  </tbody>
+</table>
+</div>
+
+<h3 id="inputs">5.3 データ入力の3形態</h3>
+
+<div class="tablewrap">
+<table>
+  <thead>
+    <tr><th>形態</th><th>構文</th><th>意味</th></tr>
+  </thead>
+  <tbody>
+    <tr><td>リテラル</td><td><code>{ "const": 値, "type": "型名" }</code></td>
+        <td>型はコンパイル時に確定。<strong>format 1 で埋め込めるのは bool / int / float /
+        string と登録済み enum、リテラル登録済みの値型</strong>(<a href="#enums">§6.4</a>、
+        <a href="#value-literals">§6.5</a>)</td></tr>
+    <tr><td>変数参照</td><td><code>{ "var": "変数名" }</code></td>
+        <td>読み出し時にコンテキストの変数を(必要なら型変換して)読む</td></tr>
+    <tr><td>ノード出力</td><td><code>{ "node": ノード番号, "port": 出力ポート番号 }</code></td>
+        <td>pull 評価(§3.3)。データノードは読み出し時に評価し、フローノードは直近の実行時に書かれた出力を読む。
+        ポート番号は「型付き出力ポート」の定義順(0 始まり)</td></tr>
+  </tbody>
+</table>
+</div>
+
+<ul>
+  <li>リテラルの <code>type</code> を持ち運ぶのは、JSON 上で 5 と 5.0 の区別が消えるため
+  (int/float の確定はコンパイル時)</li>
+  <li>可変個入力(例: <code>"operands"</code>)は上記いずれかの形態の配列</li>
+</ul>
+
+<h3 id="variables">5.4 変数宣言</h3>
+
+<pre><code>{ "name": "変数名", "type": "型名", "value": デフォルト値, "init": 開始時の式, "exit": 終了時の式 }</code></pre>
+
+<ul>
+  <li><code>type</code> は型システムの登録名(<a href="#types">§6</a>)</li>
+  <li><code>value</code> は省略可。省略時は bool=false、int=0、float=0、string=空文字列、
+  enum=その型の0、その他の値型=ゼロ(全メンバ0)、参照型は null。実行開始時、
+  <strong>未設定の変数にのみ</strong>デフォルトが書かれる</li>
+  <li><strong>特例</strong>: <code>type</code> が <code>instance</code> /
+  <code>graph</code> のとき <code>value</code> の文字列は<strong>グラフ型名</strong>。
+  初期化時に解決し、<code>instance</code> は自動生成(New 相当)されたインスタンス、
+  <code>graph</code> はグラフ定義そのものが格納される
+  (<a href="#object-nodes">§8.2</a>)</li>
+</ul>
+
+<p>ルートグラフの未設定変数とサブグラフの生成時に同じ解決を行う。
+サブグラフのメンバも再帰的に自動生成する。自動生成の循環(自分自身または相互参照)はエラーとする。</p>
+
+<h4 id="variable-init">開始・終了時の代入式 <code>init</code> / <code>exit</code></h4>
+
+<p><code>init</code> と <code>exit</code> はそれぞれ省略可で、実行開始時・終了時の代入を表す。構文はデータ入力の
+3形態(<a href="#inputs">§5.3</a>)と同じ。</p>
+
+<pre><code>"variables": [
+  { "name": "base",  "type": "float", "value": 2 },
+  { "name": "power", "type": "float", "init": { "node": 3, "port": 0 }, "exit": { "const": 0, "type": "float" } }
+]</code></pre>
+
+<ul>
+  <li><code>value</code> は未設定の変数だけに適用する。<code>init</code> は実行ごとに評価し、
+  ホスト注入や CallWith の引数も上書きする。New の時点では評価しない</li>
+  <li><code>init</code> と <code>exit</code> はそれぞれ<strong>宣言の並び順</strong>に評価する。
+  式はその時点の変数値を読む。自分自身や後ろの変数は、そのタイミングの代入前の値を読む</li>
+  <li><code>exit</code> はキャンセルや例外時にも評価する。ある終了式が例外を投げても残りの終了式は評価し、実行結果は Faulted とする。
+  <code>{"const": null}</code> で null を代入できる</li>
+  <li><strong>使えるノード</strong>: <code>node</code> 形態が参照できるのは<strong>データノード
+  だけ</strong>(推移的に。フローは評価時点で未実行のため)。フローノードを参照すると
+  コンパイルエラー。乱数などの非純粋なデータノードも式の評価時に計算される</li>
+  <li>評価中にノードが例外を投げた場合は、ノードの例外と同じく Faulted(<a href="#errors">§3.7</a>)</li>
+  <li>結果は Set ノードと同じ規約で格納する(代入通知を登録した宣言型の扱いは §6.1)</li>
+</ul>
+
+<h3>5.5 型名の一覧(標準)</h3>
+
+<p><a href="#std-types">§6.2</a> を参照。用途セットが登録した型名も使える(未登録の型名は
+コンパイルエラー)。</p>
+
+<h3 id="imports">5.6 imports</h3>
+
+<p>このグラフが型として参照するサブグラフの一覧。<code>name</code> は型名(=
+<code>.flow</code> ファイル名から拡張子を除いた名前、の規約)、<code>path</code> は参照先の
+ヒント。<code>guid</code> は省略可能な第2のヒントで、同じファイルを指すホスト固有の識別子。</p>
+
+<ul>
+  <li>ランタイムのコンパイル自体は imports を読まない(サブグラフのコンパイルは初回解決時に
+  遅延実行される)。したがって<strong>相互参照・自己再帰でもコンパイルは循環しない</strong></li>
+  <li>ノード実行時の型名解決順序: <strong>① 定義の imports → ② コンテキストの graphTypes
+  (ホスト提供のフォールバック)</strong></li>
+  <li><code>path</code> は<strong>この <code>.flow</code> ファイルからの相対パスを推奨</strong>
+  (<code>sub.flow</code>、<code>../common/sub.flow</code> など。参照元と参照先を含む
+  フォルダごとの移動に耐える)。ホストのルートからのパス形式(参照実装では
+  <code>Assets/</code> / <code>Packages/</code> 始まり)も受理してよい</li>
+  <li><code>path</code> の解決はホストのアセット機構に委ねられる(参照実装では取り込み時に
+  アセット参照へ解決する)。参照実装は <code>path</code> を優先し、見つからなければ
+  <code>guid</code>(Unity のアセット GUID)で探すため、参照先だけの移動・改名にも耐える。
+  ホストは <code>guid</code> を無視してよく、<code>guid</code> のない <code>.flow</code> も有効</li>
+</ul>
+
+<h2 id="types">6. 型システム</h2>
+
+<h3>6.1 規則</h3>
+
+<ul>
+  <li>型システム = <strong>型名レジストリ</strong>(型名 ↔ ホスト言語の型)+
+  <strong>型変換レジストリ</strong>の2役</li>
+  <li>変換は<strong>直接登録されたものだけ</strong>が有効。A→B、B→C が登録されていても
+  A→C は成立しない(自動連鎖なし)</li>
+  <li>変換の適用点: ノード入力の読み出し、変数の読み出し、リテラル・変数宣言のコンパイル</li>
+  <li>変換できない場合、読み出しは要求側の既定値になる(<a href="#errors">§3.7</a> の警告
+  方針に従う)</li>
+  <li>代入互換(派生→基底)は変換登録なしで常に成立する</li>
+  <li>参照実装は宣言型ごとの代入通知(<code>GraphTypeSystem.RegisterAssignment&lt;T&gt;</code>)を登録できる。
+  通知対象の変数は必要に応じて宣言型に変換して格納し(変換不能は例外)、格納直後にコンテキスト・変数名・旧値・新値を同期通知する。
+  同一参照または等しい値型の再代入では通知しない。自動解放の意味は持たない</li>
+</ul>
+
+<h3 id="std-types">6.2 標準の型名と変換</h3>
+
+<div class="tablewrap">
+<table>
+  <thead>
+    <tr><th>型名</th><th>意味</th></tr>
+  </thead>
+  <tbody>
+    <tr><td><code>bool</code> / <code>int</code> / <code>float</code> / <code>string</code></td>
+        <td>プリミティブ(リテラル埋め込み可能な4型)</td></tr>
+    <tr><td><code>instance</code></td>
+        <td>サブグラフインスタンス(<a href="#objects">§8</a>)</td></tr>
+    <tr><td><code>graph</code></td><td>グラフ定義(型としてのグラフ)</td></tr>
+    <tr><td><code>operation</code></td><td>ローカル非同期処理のハンドル(<a href="#operations">§8.6</a>)</td></tr>
+    <tr><td><code>any</code></td><td>任意型(動的メンバの運搬用)</td></tr>
+  </tbody>
+</table>
+</div>
+
+<p>標準変換(登録済みであることが必須):</p>
+
+<div class="tablewrap">
+<table>
+  <thead>
+    <tr><th>変換</th><th>意味論</th></tr>
+  </thead>
+  <tbody>
+    <tr><td>int ↔ float</td><td>float→int は切り捨て(0方向)</td></tr>
+    <tr><td>int / float → string</td><td>不変カルチャ(小数点はピリオド、float は小数点以下2桁が既定)</td></tr>
+    <tr><td>string → int / float</td><td>数値化失敗は 0</td></tr>
+    <tr><td>bool ↔ string</td>
+        <td>出力は <code>"true"</code> / <code>"false"</code>。文字列からの変換は大文字小文字を区別せず、true 以外は false</td></tr>
+    <tr><td>(JSON 整数) → int / float / string</td>
+        <td>JSON 解析器が 64bit 整数・倍精度で読む場合の受け口</td></tr>
+  </tbody>
+</table>
+</div>
+
+<h3>6.3 用途セットによる拡張</h3>
+
+<ul>
+  <li>型の追加: 型名を登録する。enum は <a href="#enums">§6.4</a> の値名対応表等も提供する。
+  参照型の変数は宣言のみ・null 開始になる</li>
+  <li>変換の追加: 変換関数を直接登録する</li>
+  <li><strong>format 1 のリテラルはプリミティブ4型・登録済み enum・リテラル登録済みの値型に対応する</strong>
+  (<a href="#value-literals">§6.5</a>)。それ以外の値型の値は <code>Make</code> ノード
+  (<a href="#object-nodes">§8.2</a>)で作る(変数の初期化式など)</li>
+  <li>値型の変数はゼロ(全メンバ0)で始まる。value は不要</li>
+</ul>
+
+<h3 id="enums">6.4 enum の移植可能な契約</h3>
+
+<p>enum は <strong>C# / CLR に依存しない、型識別を持つ整数値</strong>である。
+同じ用途セットの契約を提供する C++ 等のランタイムも、以下の規則で同じ
+<code>.flow</code> を扱える。リフレクション、<code>System.Enum</code>、
+<code>Enum.Parse</code>、<code>object.Equals</code> の使用は Core の要求ではない。</p>
+
+<h4>登録と整数表現</h4>
+<ul>
+  <li>用途セットは、安定した登録型名、整数の幅(8 / 16 / 32 / 64 bit)、符号の有無、
+  値名から整数値への対応表、Flags として出力するかを定める。同じ用途セットの移植版は
+  これらを一致させる。これらは用途セット側の契約であり、format 1 に新しい宣言欄を追加しない。</li>
+  <li>型の識別は登録型名が解決する論理型による。CLR 型名、C++ の型名・RTTI・ABI、
+  ネイティブ enum の暗黙の基底型には依存しない。別の enum 型を整数値だけで同一視してはならない。</li>
+  <li>値名は大文字小文字を区別する。複数の値名が同じ整数値を指してもよい(別名)。
+  値名・型名の変更や削除にはデータ移行が必要。名前のない整数値も登録した範囲内なら有効である。</li>
+</ul>
+
+<h4>保存と復元(format 1)</h4>
+<pre><code>{ "const": "Stagger", "type": "hitReaction" }
+{ "name": "reaction", "type": "hitReaction", "value": "Stagger" }</code></pre>
+<ul>
+  <li>enum の定数と初期値は JSON <strong>文字列</strong>で保存する。
+  値名、または名前のない値を表す10進整数文字列(例: <code>"-4"</code>)を受理する。
+  数値形式は任意の符号 <code>+</code> / <code>-</code> と1文字以上の ASCII 数字。
+  基底整数の範囲外はコンパイルエラーとし、切り詰め・ラップさせない。
+  JSON 数値や浮動小数点を経由せず、64 bit の整数精度を保持する。</li>
+  <li>カンマ区切りの値名列(例: <code>"A, B"</code>)は各値のビット OR として復元する。
+  各値名の前後の ASCII 空白は無視する。OR は登録幅のビット列で行い、符号付きの場合は
+  2の補数として解釈する。通常の enum でもこの入力形式は受理するが、Flags 指定のない型の
+  書き出しには単一の値名か整数文字列を使う。数値と値名を混在させた列は移植用の出力に使わない。</li>
+  <li>書き出しは値名を優先し、Flags は同じ値を表す名前列も使える。
+  名前で表現できなければ10進整数文字列を使う。別名の選択や Flags の列挙順序の一致は要求しない。
+  復元後の型と値が一致することを要求する。</li>
+  <li>未登録の型名、不明な値名、不正な数値、範囲外の数値はコンパイルエラー。
+  初期値省略時は <strong>その enum 型の0</strong>であり、null や最初の列挙子ではない。
+  0 に値名がなくても有効。ホストが事前に設定した変数は上書きしない(§5.4)。</li>
+</ul>
+
+<h4>比較と実装の境界</h4>
+<ul>
+  <li><code>EqualObject</code> は enum の論理型と整数値が両方一致するときだけ真。
+  別の enum 型、int、string とは、同じ番号・名前でも不一致。Flags はビット集合の完全一致であり、
+  包含判定ではない。型登録だけで enum と int/string の暗黙変換は追加されない。</li>
+  <li>C++ は固定幅の <code>enum class</code> と手動登録またはコード生成した名前対応表で実装できる。
+  動的な値コンテナを使う場合も型識別を保持する。以下は概念例であり、必須 API のシグネチャではない。</li>
+</ul>
+<pre><code>enum class HitReaction : std::int32_t { None = 0, Stagger = 3 };
+RegisterEnum&lt;HitReaction&gt;("hitReaction", {
+    {"None", HitReaction::None}, {"Stagger", HitReaction::Stagger}
+});</code></pre>
+<p>参照実装は C# の enum メタデータから登録情報を取得し、名前の変換に
+<code>Enum.Parse</code> / <code>Enum.Format</code> を使う。それらが追加で受理する表記は
+移植可能性の根拠にはしない。エディタの型候補登録や enum 編集値の保持形式は <strong>Authoring 固有</strong>であり、
+Core や C++ 実装を32 bit に制限しない。C++ Runtime 自体はまだ実装していない。</p>
+
+<h3 id="value-literals">6.5 値型のリテラル</h3>
+
+<ul>
+  <li>用途セットは値型(struct)をリテラル用に登録できる。登録した型はリテラル・変数の値・
+  ポートの直接入力値として書ける</li>
+  <li>標準の形式はデータメンバ名をキーにした JSON オブジェクト
+  (例: <code>{"const": {"x":1,"y":2,"z":3}, "type": "vector3"}</code>)。
+  データメンバは readonly でない public フィールドと、setter のある自動実装プロパティ。
+  計算プロパティ(オイラー角など)は含まない</li>
+  <li>メンバの型は bool / int / float / string・登録済み enum(名前で書く)・
+  リテラル登録済みの値型(入れ子のオブジェクト)に限る</li>
+  <li><strong>欠けたメンバはゼロ。未知のメンバ名は読み込みエラー</strong>
+  (メンバの改名を黙って捨てない)</li>
+  <li>メンバ形式の代わりに、型ごとに独自の JSON 変換を登録することもできる</li>
+  <li>未登録の値型はリテラルにできない。<code>Make</code>(<a href="#object-nodes">§8.2</a>)で
+  作る(変数の初期化式など)</li>
+  <li>参照実装の Unity Flow Set は <code>vector2</code> / <code>vector3</code> /
+  <code>quaternion</code> を登録する</li>
+</ul>
+
+<h2 id="nodes">7. 標準ノードの意味論</h2>
+
+<p>以下は用途セットに依存しない標準ノードのランタイム型名。移植実装はこの表と一致しなければならない。
+Graph Toolkit 上の表示名と用途は <a href="nodes.ja.html">ノードリファレンス</a>を参照。たとえば表示名 <code>If</code> は
+ランタイムの <code>Branch</code> に対応する。</p>
+
+<h3>7.1 フローノード</h3>
+
+<div class="tablewrap">
+<table>
+  <thead>
+    <tr><th>型名</th><th>意味論</th></tr>
+  </thead>
+  <tbody>
+    <tr><td><code>Start</code></td><td>何もせずポート0へ進む。エントリポイントの既定</td></tr>
+    <tr><td><code>Log</code></td>
+        <td>入力 <code>message</code>(string)をロガーへ出力 <strong>【ホスト依存】</strong></td></tr>
+    <tr><td><code>Wait</code></td>
+        <td>入力 <code>seconds</code>(float)だけゲーム時間で待つ
+        <strong>【ホスト依存】</strong></td></tr>
+    <tr><td><code>WaitFrame</code></td>
+        <td>入力 <code>frames</code>(int)フレーム待つ。<strong>1未満は1に切り上げ</strong>
+        <strong>【ホスト依存】</strong></td></tr>
+    <tr><td><code>Branch</code></td>
+        <td>入力 <code>condition</code>(bool)。true → ポート0、false → ポート1</td></tr>
+    <tr><td><code>SwitchBool/Int/Float/String/Object</code></td>
+        <td>params <code>count</code>(1〜16)。入力 <code>value</code> を1回読み、<code>case0</code> から順に定義のあるケースを比較。
+        最初に一致したケース i は実行出力 i+1、未一致はポート0(Default)。値なし・不正な count は警告してポート0へ進む</td></tr>
+    <tr><td><code>Set</code></td>
+        <td>params <code>variable</code> の変数へ入力 <code>value</code> を<strong>解決された
+        ままの型で</strong>格納。strict モード時、未宣言変数への書き込みは警告(書き込みは
+        行う)</td></tr>
+  </tbody>
+</table>
+</div>
+
+<h3>7.2 データノード</h3>
+
+<div class="tablewrap">
+<table>
+  <thead>
+    <tr><th>型名</th><th>意味論</th></tr>
+  </thead>
+  <tbody>
+    <tr><td><code>AddInt/Float</code>, <code>SubtractInt/Float</code>,
+        <code>MultiplyInt/Float</code>, <code>DivideInt/Float</code></td>
+        <td>可変個入力 <code>operands</code> を左から畳み込む。<strong>0除算は警告して
+        その段の結果を0</strong>。DivideInt は切り捨て除算(C# 準拠 = 0方向)</td></tr>
+    <tr><td><code>ModuloInt</code></td>
+        <td>可変個入力 <code>operands</code> の左畳み込みによる剰余(C# 準拠 = 被除数の符号)。0除算は警告してその段の結果を0</td></tr>
+    <tr><td><code>MinInt/Float</code>, <code>MaxInt/Float</code></td>
+        <td>可変個入力 <code>operands</code> の最小値・最大値</td></tr>
+    <tr><td><code>ClampInt/Float</code></td>
+        <td>入力 <code>value</code> を <code>min</code> 以上 <code>max</code> 以下に収める。上下限が逆の場合は警告して入れ替える。float の NaN は伝播する</td></tr>
+    <tr><td><code>And</code> / <code>Or</code></td>
+        <td>可変個 bool。And = 全て true(入力0個は false)/ Or = 1つでも true</td></tr>
+    <tr><td><code>Not</code></td><td>単項否定</td></tr>
+    <tr><td><code>EqualBool/Int/Float/String/Object</code></td>
+        <td><strong>チェーン式</strong>: 全要素が一致で true。String は序数比較。Object は
+        言語の等価比較(null 同士は一致)。Float は完全一致</td></tr>
+    <tr><td><code>GreaterInt/Float</code> ほか比較4種</td>
+        <td><strong>チェーン式</strong>: 全隣接ペアで成立なら true
+        (例: Greater(a,b,c) = a&gt;b&gt;c)</td></tr>
+    <tr><td><code>IntToFloat</code> 等の変換ノード群</td>
+        <td><a href="#std-types">§6.2</a> の登録変換に対応(数値から文字列への変換は次項の書式指定も可能)</td></tr>
+    <tr><td><code>IntToString</code>, <code>FloatToString</code></td>
+        <td>入力 <code>value</code> を不変カルチャで文字列化。params <code>minDigits</code>(int: 1〜20、既定1)、
+        <code>decimals</code>(float: 0〜15、既定2)、<code>alwaysSign</code>(正数に +)、<code>grouping</code>(桁区切り)</td></tr>
+  </tbody>
+</table>
+</div>
+
+<h3>7.3 実装規約</h3>
+
+<ul>
+  <li>ノード実装は「入力名 + 既定値」で入力を読む。未接続・変換不能は既定値</li>
+  <li>出力はポート番号(型付き出力ポートの定義順)へ書く</li>
+  <li>params は公開フィールドへの注入で受け取る(コンパイル時に型変換・検証)</li>
+</ul>
+
+<h2 id="objects">8. オブジェクトモデル(サブグラフ = 型)</h2>
+
+<p>系統的には Self / Lua / JavaScript 的な「スロットオブジェクト + 呼べるメンバ」。
+クラス継承はなく、合成と委譲のみ。</p>
+
+<h3>8.1 概念</h3>
+
+<ul>
+  <li><strong>型 = グラフ定義</strong>(variables 宣言 = メンバ宣言、フロー = 実行本体)</li>
+  <li><strong>インスタンス = メンバ辞書を持つ実行コンテキスト</strong>。フロー内の Set /
+  変数参照は自分のメンバの読み書き</li>
+  <li>メンバアクセスの統一された口(参照実装では <code>IGraphObject</code>)を通す。
+  ホスト言語オブジェクトへのアクセスは <a href="#host-objects">§8.5</a></li>
+</ul>
+
+<h3 id="object-nodes">8.2 ノード意味論</h3>
+
+<div class="tablewrap">
+<table>
+  <thead>
+    <tr><th>型名</th><th>種別</th><th>意味論</th></tr>
+  </thead>
+  <tbody>
+    <tr><td><code>GraphType</code></td><td>データ</td>
+        <td>入力 <code>asset</code> または型名(params <code>name</code>)からグラフ定義を得る。asset を優先する</td></tr>
+    <tr><td><code>New</code></td><td><strong>フロー</strong></td>
+        <td>インスタンス生成(実行はしない)。生成時に定義の変数デフォルトをメンバへ書き、
+        サブグラフの自動生成も行う。開始・終了時の代入式(<a href="#variable-init">§5.4</a>)は実行時に評価する。
+        優先順: <code>type</code> 入力 &gt; params の型名。<strong>フローノードである
+        理由</strong>: データノードだと pull のたびに別インスタンスになるため</td></tr>
+    <tr><td><code>Call</code></td><td>フロー</td>
+        <td><code>target</code> を解決して await 実行。<strong>インスタンス呼び</strong>
+        (状態持続・再入は警告してスキップ)と<strong>型呼び</strong>(一時インスタンス生成 =
+        関数呼び出し相当)の2モード。実行した対象を <code>instance</code> 出力へ書く</td></tr>
+    <tr><td><code>CallWith</code></td><td>フロー</td>
+        <td>引数付き Call の糖衣。params <code>args</code>(メンバ名リスト)と可変個入力
+        <code>values</code> が同順で対応し、実行前にメンバへ書いてから Call と同じ</td></tr>
+    <tr><td><code>Spawn</code></td><td>フロー</td>
+        <td>起動して待たずに進む(fire-and-forget)。起動したフローは<strong>呼び出し元
+        グラフ終了後も動き続け、ホストのキャンセルで止まる</strong></td></tr>
+    <tr><td><code>Race</code></td><td>フロー</td>
+        <td>params <code>count</code>(2〜16)、入力 <code>target0</code> … <code>target{count-1}</code>。
+        グラフ型、未実行のインスタンス、ローカル非同期処理のハンドルを受け取る。
+        入力を検証してからグラフを入力順に起動し、観測境界までに終了した参加者から勝者を選ぶ。
+        同順位は入力番号の小さい方を優先。終了理由によらず勝者となり得る。
+        残りの参加者をキャンセルし、参加グラフから Spawn された子孫も含めて停止を待って、
+        勝者に対応する実行出力(0 始まり)へ進む。データ出力0(<code>winner</code>)は勝者のインスタンスまたはハンドル。
+        不正な入力・重複した対象・実行中のグラフインスタンスは警告して終了。外部キャンセル時は後始末を行い、勝者の分岐へ進まない</td></tr>
+    <tr><td><code>IsRunning</code></td><td>データ</td>
+        <td>対象のグラフインスタンスまたは操作ハンドルが実行中か(それ以外・null は false)</td></tr>
+    <tr><td><code>Join</code></td><td>フロー</td>
+        <td>params <code>count</code>(1〜8)、入力 <code>target</code>, <code>target1</code> …
+        から取得したグラフインスタンス・操作ハンドルすべての終了を待つ。終了理由は問わない。
+        実行中でない対象は素通り。不正な対象は警告して無視する。不正な count は警告して終了する。Join 自体の待機のキャンセルは
+        対象の明示的なキャンセル要求を行わない</td></tr>
+    <tr><td><code>Cancel</code></td><td>フロー</td>
+        <td>対象グラフインスタンスまたは操作ハンドルへ停止を要求する。
+        グラフの場合はブランチキャンセル(<a href="#cancellation">§3.5</a>)。
+        完了は待たない(確実な合流は <code>Join</code>)。実行中でなければ素通り。不正な対象・null は警告</td></tr>
+    <tr><td><code>GetMember</code></td><td>データ</td>
+        <td>params <code>member</code> のメンバを読む。struct(値型)からの読み出しも可。
+        Authoring の GetMembers は複数の GetMember に展開して書き出すため、ランタイム型名ではない</td></tr>
+    <tr><td><code>SetMember</code></td><td>フロー</td>
+        <td>params <code>member</code> のメンバへ書く。<strong>struct 対象への書き込みは
+        不可</strong>(警告。boxed コピーへの書き込みが言語境界で消えるため)。グラフのメンバは Set と同じ規約で格納し、
+        ホスト言語オブジェクトへの書き込みでは型が違えば登録変換を試す</td></tr>
+    <tr><td><code>Make</code></td><td>データ</td>
+        <td>params <code>type</code> の値型の値を作る。入力は <code>base</code> と、データメンバ
+        (<a href="#value-literals">§6.5</a>)ごとの入力。<code>base</code> のコピー
+        (<code>base</code> の定義がなければゼロ)から始め、定義のあるメンバ入力だけを書く
+        (残りは <code>base</code> の値またはゼロのまま)。参照実装の Authoring は、<code>base</code>
+        未接続なら全メンバを、接続中なら接続したメンバだけを書き出す。値型は不変として扱い、
+        元の値は書き換えない。<code>type</code> が登録済みの値型でない場合と、<code>base</code> が
+        別の型の場合(ゼロから作る)は警告。メンバの読み出しは <code>GetMember</code></td></tr>
+  </tbody>
+</table>
+</div>
+
+<h3>8.3 実行環境の引き継ぎ</h3>
+
+<ul>
+  <li>呼び出し(Call / CallWith / Spawn / Race)は <strong>owner / bindings / graphTypes / strict
+  フラグを呼び出し元から引き継ぐ</strong></li>
+  <li>暗黙の this はない。親へ作用させたいときは親をメンバとして明示的に渡す(委譲)</li>
+  <li>引数はメンバへの書き込み、戻り値は Call 後のメンバ読み出し(Pascal の Result 方式)</li>
+</ul>
+
+<h3 id="object-errors">8.4 エラー・再入・キャンセル</h3>
+
+<ul>
+  <li>呼び先が Faulted でも呼び出し元は続行(エラーはログ済み)。ホストキャンセルは伝播</li>
+  <li>同一インスタンスの再入(実行中の Call)は警告してスキップ。並行実行したいときは
+  型呼び(一時インスタンス)を使う。型呼びの再帰は可能(停止保証はグラフ作者責任)</li>
+  <li><strong>strict 変数モード</strong>(ホストのフラグ、呼び先へ伝播): 未宣言の変数・
+  メンバへの Set / SetMember / 引数注入を警告する(書き込みは行う)。動的メンバ作成
+  (expando)のタイポ検出用</li>
+  <li><strong>ブランチキャンセル後のインスタンス</strong>(<a href="#cancellation">§3.5</a>):
+  メンバは保持され、再 Call は可能だが実行位置は最初から(途中再開はない)。粗い再開は
+  「進捗をメンバへ記録し、フロー先頭で分岐する」チェックポイント方式で表現する規約</li>
+</ul>
+
+<h3 id="host-objects">8.5 ホスト言語オブジェクトの参加(任意機能)</h3>
+
+<p>ホスト言語のオブジェクトをメンバアクセス・呼び出しの対象にできる:</p>
+
+<ul>
+  <li><strong>メンバ</strong>: 公開フィールド・プロパティへの名前アクセス(参照実装は
+  リフレクション + キャッシュ)。専用インターフェースの実装で自前のメンバ辞書も公開できる</li>
+  <li><strong>呼び出し</strong>: ①呼び出し可能インターフェースの実装、②型に対する呼び出し
+  関数の登録(改変できない型向け)。どちらも呼び出し元のコンテキストがそのまま渡り、例外は
+  ログして続行</li>
+  <li><strong>値型</strong>: <code>Make</code> と値型のリテラル(<a href="#value-literals">§6.5</a>)は
+  型のデータメンバを使う。リフレクション相当がない環境では、値型の登録時にメンバ表
+  (名前・型・読み書き)を合わせて登録する</li>
+  <li>移植先にリフレクション相当がない場合、この機能一式を省略してよい(準拠レベル
+  <a href="#conformance">§10</a>)</li>
+</ul>
+
+<h3 id="operations">8.6 ローカル非同期処理</h3>
+
+<p>拡張ノードは、現在実行中のグラフに属する非同期処理を開始し、<code>operation</code> 型のハンドルを返せる。
+参照実装では <code>GraphContext.StartOperation</code> と <code>GraphOperation</code> /
+<code>GraphOperation&lt;T&gt;</code> がこれに当たる。ハンドルには実行中かどうか、終了理由、例外、
+結果(型付きの場合)が保持され、<code>Race</code> / <code>Join</code> / <code>Cancel</code> /
+<code>IsRunning</code> の対象になる。</p>
+
+<p>処理は開始時に現在のグラフ実行に属する。Spawn と異なり、所有するグラフが終了する際は
+終了理由を問わず未終了の処理にキャンセルを要求し、後始末の完了を待つ。Race に渡したハンドルは
+すでに開始済みの処理であり、Race が停止を要求する対象はその処理自身である。</p>
+
+<h2 id="platform">9. Platform Module の要求仕様</h2>
+
+<p>Platform Module(<a href="#layers">§1.2</a> の L2)は Core Runtime をその環境で動かす層で
+あり、以下を提供する。9.1 は<strong>必須</strong>(これを満たさない環境では Core は動かない)、
+9.2 は推奨、9.3 は制約。</p>
+
+<h3>9.1 必須: ホストプリミティブの実装</h3>
+
+<p><a href="#host">§4</a> の表の各項目について、意味論を次のとおり満たすこと:</p>
+
+<ul>
+  <li><strong>ロガー</strong>: 通常ログ・警告・エラーを区別して出力できること
+  (<a href="#errors">§3.7</a> の警告方針の出力先)</li>
+  <li><strong>秒待機</strong>: その環境の「ゲーム時間」(タイムスケール・ポーズの影響を
+  受ける時間)で指定秒待つ。単位は秒(float)</li>
+  <li><strong>フレーム待機</strong>: 「フレーム」= ホストの更新単位1回(Unity: Update /
+  Godot: <code>_Process</code> / UE: Tick / ヘッドレス: 手動の tick ポンプ)。
+  <code>WaitFrame(n)</code> は「以後 n 回の更新を跨いでから、更新文脈上で再開する」。
+  n &lt; 1 は 1 に切り上げ(§7.1)</li>
+  <li><strong>キャンセル</strong>: どの待機中でも実行全体を停止できる通知機構。停止時に
+  ノードの副作用後始末(try/finally 相当)が実行されること
+  (<a href="#cancellation">§3.5</a>)。ブランチキャンセルのため、実行(サブグラフ
+  呼び出し)ごとにキャンセル通知を連結した二次系統を作れること(C# なら linked
+  CancellationTokenSource 相当)</li>
+  <li><strong>同期実行の中断点</strong>: 64 ステップごとの yield(§3.6)を実現できる
+  「次の更新まで待つ」手段(フレーム待機と共通でよい)</li>
+  <li><strong>観測境界</strong>(ObjectModel を実装する場合): そのフレームの更新処理がすべて
+  終わった後の地点まで待つ手段。Race はこの境界までに終わった参加者を同順位として扱い、
+  入力順で勝者を決める</li>
+  <li><strong>アセット解決</strong>: <code>.flow</code> テキストの取得と、imports
+  (<a href="#imports">§5.6</a>)のパス(相対パス推奨)からの参照解決</li>
+  <li><strong>(任意)ホストオブジェクト連携</strong>: <a href="#host-objects">§8.5</a>。
+  提供しない場合の準拠レベルは <a href="#conformance">§10</a></li>
+</ul>
+
+<p>各環境での対応(想定):</p>
+
+<div class="tablewrap">
+<table>
+  <thead>
+    <tr><th>概念</th><th>Unity(参照実装)</th><th>Godot(想定)</th>
+        <th>Unreal Engine(想定)</th><th>ヘッドレス .NET(想定)</th></tr>
+  </thead>
+  <tbody>
+    <tr><td>フレーム</td><td>Update 1回</td><td><code>_Process</code> 1回</td>
+        <td>Tick 1回</td><td>手動 tick ポンプ</td></tr>
+    <tr><td>ゲーム時間</td><td>Time.timeScale 適用</td><td>Engine.time_scale 適用</td>
+        <td>global time dilation 適用</td><td>ホスト定義クロック</td></tr>
+    <tr><td>ロガー</td><td>Debug.Log / LogWarning / LogError</td>
+        <td>GD.Print / PushWarning / PushError</td><td>UE_LOG(Verbosity)</td>
+        <td>ILogger</td></tr>
+    <tr><td>キャンセル</td><td>CancellationToken</td><td>CancellationToken(C#)</td>
+        <td>実装依存(コルーチン破棄等)</td><td>CancellationToken</td></tr>
+    <tr><td>アセット解決</td><td>ScriptedImporter + アセット参照</td><td>ResourceLoader</td>
+        <td>要検討(UAsset 化 or ファイル)</td><td>ファイル / 埋め込み</td></tr>
+  </tbody>
+</table>
+</div>
+
+<h3>9.2 推奨: 標準 Flow Set と実行コンポーネント</h3>
+
+<ul>
+  <li>その環境の基本型(ベクトル・オブジェクト参照等)と基本操作を<strong>環境標準
+  Flow Set</strong> として提供する(Unity の <code>Dynein.Unity</code> が実例)</li>
+  <li>実行の起動タイミングとキャンセルの配線を担う<strong>実行コンポーネント</strong>を
+  提供する(Unity の <code>DyneinFlowRunner</code> が実例)</li>
+</ul>
+
+<h3>9.3 制約: Authoring からの独立</h3>
+
+<ul>
+  <li>Platform Module は Authoring に依存してはならない。<strong>Authoring が存在しない
+  環境でも、<code>.flow</code> を受け取れば実行できる</strong>こと(例: Unity のエディタで
+  編集した <code>.flow</code> を Godot ランタイムで実行する構成を妨げない)</li>
+</ul>
+
+<h3>9.4 参照実装(Unity)の構成</h3>
+
+<ul>
+  <li>非同期基盤: UniTask、キャンセル: CancellationToken、スケジューラ: PlayerLoop
+  (フレーム = Update、観測境界 = LastPostLateUpdate)</li>
+  <li>Platform Module 相当: <code>Dynein.Unity</code>(UnityFlowSet +
+  DyneinFlowRunner + UnityGraphHost)。<code>UnityGraphHost</code> がロガー
+  (<code>Debug.Log*</code>)とスケジューラを <code>GraphHost</code> へ登録する
+  (Player はシーン読み込み前、エディタはスクリプト読み込み時)</li>
+  <li>アセット解決(<code>GraphRuntimeAsset</code>・そのキャッシュ)と実行コンポーネントの基底
+  (<code>GraphComponentBase</code>)は、現状 Core Runtime のアセンブリにある。
+  Platform Module への移動は未着手</li>
+</ul>
+
+<h3>9.5 移植の検証観点</h3>
+
+<p><a href="#nodes">§7</a> の意味論表(0除算・切り捨て方向・チェーン比較・WaitFrame 切り上げ)
+と <a href="#objects">§8</a> の実行セマンティクスが一致すること。適合テスト
+(<a href="#tests">§11</a>)がその確認手段になる。</p>
+
+<h2 id="conformance">10. 準拠レベル</h2>
+
+<div class="tablewrap">
+<table>
+  <thead>
+    <tr><th>レベル</th><th>含むもの</th></tr>
+  </thead>
+  <tbody>
+    <tr><td><strong>Core</strong></td>
+        <td>§3〜§7(実行モデル・フォーマット・型システム・標準ノード)。ただし Log /
+        Wait / WaitFrame はホストプリミティブ経由</td></tr>
+    <tr><td><strong>Core + ObjectModel</strong></td>
+        <td>§8.1〜§8.4(サブグラフ = 型、並行実行、strict)</td></tr>
+    <tr><td><strong>Full</strong></td>
+        <td>§8.5(ホスト言語オブジェクト連携)まで</td></tr>
+  </tbody>
+</table>
+</div>
+
+<h2 id="tests">11. 適合テスト(構想・未着手)</h2>
+
+<p>リファレンス実装から独立した「<code>.flow</code> + 期待結果(ログ列・終了理由・終了時
+変数状態)」のペア集を用意し、移植実装の検証と format 改版時の互換判断に使う。候補:</p>
+
+<ul>
+  <li>算術・比較の境界(0除算、負数の除算・剰余、チェーン比較、float 完全一致)</li>
+  <li>型変換(数値化失敗→0、bool 文字列、変換の非連鎖)</li>
+  <li>変数(デフォルト適用の「未設定のみ」規則、サブグラフの再帰的な自動生成、
+  開始・終了式の宣言順評価、再実行、キャンセル時の終了式、フローノード参照のコンパイルエラー)</li>
+  <li>enum(値名・整数文字列の往復、別名、Flags の OR、型付き0の初期値、異なる enum 型の不一致、
+  符号付き／符号なしの境界と64 bit 精度、不明名・範囲外のコンパイルエラー。§6.4)。
+  C# と将来の C++ Runtime に同じケースを適用する</li>
+  <li>値型(リテラルの往復、欠けたメンバのゼロ、未知メンバの読み込みエラー、変数のゼロ初期値、
+  <code>base</code> あり／なしの <code>Make</code> と元の値が変わらないこと。§6.5・§8.2)</li>
+  <li>フロー(entry 省略、未接続終了、64ステップ yield、WaitFrame 切り上げ)</li>
+  <li>オブジェクトモデル(New のデフォルト適用時点、インスタンス呼び/型呼び、再入スキップ、
+  Spawn の生存規則、Join、Faulted 続行、strict 警告、自動 New メンバ)
+  </li>
+  <li>Switch(ケース順、Default)、Race(同順位の優先、停止完了後の分岐、外部キャンセル)、
+  ローカル非同期処理(所有グラフ終了時の後始末)</li>
+  <li>ブランチキャンセル(待っていた呼び出し元の続行、子フローへの伝播、メンバ保持、
+  キャンセル後の再 Call、親終了後の Spawn 子へのホストキャンセル到達)</li>
+  <li>imports(相互参照・自己再帰のコンパイル非循環)</li>
+</ul>
+
+</main>
+</div>
+
+<footer class="pagefoot">
+  <span>Dynein コア仕様書(初版) — format 1</span>
+  <span>MIT License · © 2026 Masahiro Nitta</span>
+</footer>
+
+</div>
+</body>
+</html>

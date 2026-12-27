@@ -1,0 +1,12 @@
+{
+  "format": 1,
+  "name": "HitWatch",
+  "entry": 0,
+  "nodes": [{
+      "type": "Start",
+      "next": [1]
+    }, {
+      "type": "WaitForHit",
+      "next": [-1]
+    }]
+}

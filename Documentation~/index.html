@@ -1,0 +1,196 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Dynein — Getting Started</title>
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<div class="page">
+
+<header class="masthead">
+  <img class="logo" src="Dynein.png" alt="" width="1024" height="1024">
+  <h1>Dynein</h1>
+  <p class="tagline">Node graphs that read like specifications — for the AI era</p>
+</header>
+
+<nav class="guide-nav" aria-label="Documentation">
+  <span aria-current="page">Getting Started</span>
+  <a href="graphs.html">Using Graphs</a>
+  <a href="nodes.html">Node Reference</a>
+  <a href="extension.html">Execution and Extension in C#</a>
+  <a href="core-spec.html">Core Specification</a>
+  <a href="index.ja.html" hreflang="ja" lang="ja">日本語</a>
+</nav>
+
+<div class="layout">
+<nav class="toc" aria-label="Table of contents">
+  <h2>On this page</h2>
+  <ol>
+    <li><a href="#what">What is Dynein?</a></li>
+    <li><a href="#features">Features</a></li>
+    <li><a href="#name">Where the name comes from</a></li>
+    <li><a href="#requirements">Requirements and installation</a></li>
+    <li><a href="#quickstart">Quick start</a></li>
+    <li><a href="#docs">What to read next</a></li>
+  </ol>
+</nav>
+
+<main>
+
+<h2 id="what">1. What is Dynein?</h2>
+
+<p>Dynein is a node-graph programming environment.</p>
+
+<p>AI can now write code, but it is still up to people to decide what a program should do and verify how it actually behaves.</p>
+
+<p><strong>What if the program itself could be read like a specification?</strong><br>
+Dynein was created with that kind of node graph in mind.</p>
+
+<figure>
+  <img src="hit-watch.png" width="1155" height="441" alt="Race takes hitWatch on Target 1 and temper on Target 2. Finished 1 leads to If, which branches to KnockOut or Stagger.">
+</figure>
+
+<h2 id="features">2. Features</h2>
+
+<h3>Tailored to the task</h3>
+
+<p>Extend nodes and types for each project, and create sets tailored to particular tasks, such as enemy behaviour or UI flows (a <a href="extension.html#flowsets">Flow Set</a>).
+For example, a designer working on enemy attacks can be given only the nodes needed to describe that behaviour, such as "Raise sword" and "Swing sword".</p>
+
+<h3>Designed for time-based behaviour</h3>
+
+<p>Connect the nodes "Raise sword", "Wait one second", and "Swing sword" in order. Even if raising the sword takes time, the graph will wait one second after that action finishes before proceeding to the next.
+You can build behaviour intuitively by arranging actions in this way.</p>
+
+<h3>Graphs as types</h3>
+
+<p>A variable can have a graph as its type. Other graphs can pass values in and retrieve results through its members.
+Graphs can themselves be members, so individual parts of a behaviour can be replaced.</p>
+
+<h3 id="race">Race makes interrupts easy to add</h3>
+
+<p>Dynein provides a mechanism called <code>Race</code>. It runs multiple graphs concurrently, stops the remaining graphs when one finishes, and lets you branch according to which graph finished first.</p>
+
+<figure id="fig-race">
+  <svg class="race" viewBox="0 0 700 230" role="img" aria-labelledby="race-title">
+    <title id="race-title">Timeline: the attack and hit detection start together, then both stop when a hit is detected and the hit reaction begins</title>
+    <text x="20" y="66">Attack</text>
+    <rect class="run" x="120" y="42" width="270" height="38" rx="6"/>
+    <text x="146" y="66">Attacking</text>
+    <rect class="cut" x="394" y="42" width="130" height="38" rx="6"/>
+    <text class="mute" x="455" y="66" text-anchor="middle">Interrupted</text>
+
+    <text x="20" y="122">Detection</text>
+    <rect class="run" x="120" y="98" width="270" height="38" rx="6"/>
+    <text x="146" y="122">Waiting to be hit</text>
+
+    <path class="hit" d="M392 32 V168 H432"/>
+    <path class="hit" d="M414 162 L432 168 L414 174"/>
+    <text x="400" y="23" text-anchor="middle">Hit detection finishes first</text>
+
+    <rect class="next" x="436" y="149" width="200" height="38" rx="6"/>
+    <text x="536" y="173" text-anchor="middle">Hit reaction</text>
+
+    <path class="axis" d="M110 206 H690"/>
+    <path class="axis" d="M683 201 L690 206 L683 211"/>
+    <text class="mute" x="20" y="211">Time</text>
+  </svg>
+  <figcaption>Here the enemy takes a hit mid-attack. If the attack finishes first, the graph simply proceeds to the next action.</figcaption>
+</figure>
+
+<p>To interrupt the attack when it is parried as well, simply connect a parry-detection graph and its corresponding branch to the same <code>Race</code>. The attack behaviour itself can stay unchanged.
+See <a href="graphs.html#race">Interrupting behaviour with Race</a> for details.</p>
+
+<h3>Platform-independent core specification</h3>
+
+<p>Dynein is currently available for Unity. The core specification is designed to be independent of any particular platform, with ports to Unreal Engine, Godot, UniDx and others planned.</p>
+
+<p>In Unity, graphs are edited with Graph Toolkit and converted to executable <code>.flow</code> files when saved. The runtime is therefore less affected by changes to Graph Toolkit across versions.</p>
+
+<h2 id="name">3. Where the name comes from</h2>
+
+<p>Dynein moves one step at a time from node to node, carrying data along the way. It is named after the motor protein that transports various kinds of cargo within a cell.</p>
+
+<h2 id="requirements">4. Requirements and installation</h2>
+
+<p>You need <strong>Unity 6000.7 or newer</strong> and <a href="https://github.com/Cysharp/UniTask">UniTask</a>. Graph Toolkit ships with Unity. UniTask is not installed automatically, so add it separately.</p>
+
+<p id="status">This documentation covers version <strong>0.1.0</strong>. Breaking API changes are possible before 1.0. Check the <a href="../CHANGELOG.md">changelog</a> when updating.</p>
+
+<p>To install using Git URLs, add the following two entries to the existing <code>dependencies</code> in <code>Packages/manifest.json</code>. If UniTask is already installed, add only the Dynein entry.</p>
+
+<pre><code>{
+  "dependencies": {
+    "com.cysharp.unitask": "https://github.com/Cysharp/UniTask.git?path=src/UniTask/Assets/Plugins/UniTask#2.5.11",
+    "com.tankenworks.dynein": "https://github.com/nittamas/Dynein-Unity.git#v0.1.0"
+  }
+}</code></pre>
+
+<h2 id="quickstart">5. Quick start</h2>
+
+<p>Let's build a graph that <strong>makes a Cube disappear three seconds after entering Play mode</strong>. We will use only the standard Unity nodes.</p>
+
+<h3>Create a graph</h3>
+
+<ol>
+  <li>Select a destination in the Project window and create a graph named <code>HideCube</code> via <code>Assets &gt; Create &gt; Dynein &gt; Unity Flow Graph</code>.</li>
+  <li>Double-click the new asset to open the graph. In addition to the existing <code>Start</code> node, add <code>Wait</code> and <code>SetActive</code> from the node library.</li>
+  <li>Connect <code>Start</code>'s <code>out</code> to <code>Wait</code>'s <code>in</code>, then <code>Wait</code>'s <code>out</code> to <code>SetActive</code>'s <code>in</code>.</li>
+  <li>Enter <code>3</code> for <code>Wait</code>'s <code>seconds</code>. Uncheck <code>active</code> on <code>SetActive</code> and leave <code>target</code> unconnected. This will deactivate the GameObject running the graph.</li>
+</ol>
+
+<figure>
+  <img src="start-flow.png" width="784" height="223" alt="Start, Wait and SetActive connected in order, with seconds set to 3 and active unchecked.">
+  <figcaption>Follow the yellow connections from left to right. The graph waits three seconds, then deactivates the Cube.</figcaption>
+</figure>
+
+<h3>Set up the Cube</h3>
+
+<ol>
+  <li>Save the graph. The runtime asset <code>HideCube.flow</code> is generated next to the authoring asset <code>HideCube.unityflowgraph</code>.</li>
+  <li>Create a Cube in the scene and position it within the camera's view. Add a <code>DyneinFlowRunner</code> component to the Cube.</li>
+  <li>Add one element to <code>Graphs</code> in the Inspector and assign <strong>the runtime asset <code>HideCube.flow</code></strong> to <code>Graph</code>. Leave <code>Timing</code> at its default of <code>On Enable</code>.</li>
+</ol>
+
+<figure>
+  <img src="start-inspector.png" width="814" height="678" alt="The Cube’s Dynein Flow Runner with HideCube (Graph Runtime Asset) assigned and Timing set to On Enable.">
+  <figcaption>Of the two <code>HideCube</code> assets at the bottom left, the one on the left is for execution. The one on the right, with the white page icon, is for editing. After you assign the runtime asset, the Inspector shows <code>HideCube (Graph Runtime Asset)</code>.</figcaption>
+</figure>
+
+<h3>Check the behaviour</h3>
+
+<p>Enter Play mode. If the Cube disappears after about three seconds and becomes inactive in the Hierarchy, the graph is working. Reactivate the Cube while still in Play mode: <code>OnEnable</code> runs the graph from the beginning, and the Cube disappears again three seconds later.</p>
+
+<p>Keep the graph open in Play mode and select the Cube in the Hierarchy. The currently executing node is highlighted. Watch the graph waiting at <code>Wait</code>.</p>
+
+<details>
+  <summary>If the Cube does not disappear</summary>
+  <ul>
+    <li>If the <code>.flow</code> asset is missing, check the Console for errors. You can also right-click the authoring asset and select <code>Dynein &gt; Convert To Runtime Data</code> to convert it manually. If conversion fails, the previously generated <code>.flow</code> is not updated.</li>
+    <li>Make sure the Cube and the component are enabled and that the runtime asset is assigned to <code>Graph</code>.</li>
+    <li><code>Wait</code> uses game time. Make sure time is advancing and <code>active</code> on <code>SetActive</code> is unchecked.</li>
+  </ul>
+</details>
+
+<h2 id="docs">6. What to read next</h2>
+
+<ul>
+  <li><a href="graphs.html">Using Graphs</a> explains execution order and passing values by making the time before the Cube disappears random.</li>
+  <li>The <a href="nodes.html">Node Reference</a> covers the standard nodes, their uses, and their main settings, inputs and outputs.</li>
+  <li><a href="extension.html">Execution and Extension in C#</a> explains how to run graphs from code and add task-specific nodes and types.</li>
+  <li>The <a href="core-spec.html">Core Specification</a> defines the execution model and the <code>.flow</code> format. Refer to it when porting Dynein to another platform.</li>
+</ul>
+
+</main>
+</div>
+
+<footer class="pagefoot">
+  <span><a href="index.html">Dynein</a> · <a href="../README.md">README</a> · <a href="../CHANGELOG.md">Changelog</a></span>
+  <span><a href="../LICENSE.md">MIT License</a> · © 2026 Masahiro Nitta</span>
+</footer>
+
+</div>
+</body>
+</html>

@@ -1,0 +1,53 @@
+{
+  "format": 1,
+  "name": "Attack",
+  "entry": 0,
+  "variables": [{
+      "name": "windUp",
+      "type": "float",
+      "value": 0.5
+    }, {
+      "name": "recovery",
+      "type": "float",
+      "value": 0.5
+    }, {
+      "name": "hit",
+      "type": "bool",
+      "value": false
+    }],
+  "nodes": [{
+      "type": "Start",
+      "next": [1]
+    }, {
+      "type": "WindUp",
+      "inputs": {
+        "seconds": {
+          "var": "windUp"
+        }
+      },
+      "next": [2]
+    }, {
+      "type": "Strike",
+      "next": [3]
+    }, {
+      "type": "Set",
+      "params": {
+        "variable": "hit"
+      },
+      "inputs": {
+        "value": {
+          "node": 2,
+          "port": 0
+        }
+      },
+      "next": [4]
+    }, {
+      "type": "Wait",
+      "inputs": {
+        "seconds": {
+          "var": "recovery"
+        }
+      },
+      "next": [-1]
+    }]
+}

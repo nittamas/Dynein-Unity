@@ -1,0 +1,236 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Dynein — グラフの使い方</title>
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<div class="page">
+
+<header class="masthead">
+  <img class="logo" src="Dynein.png" alt="" width="1024" height="1024">
+  <h1>Dynein <span>／</span> グラフの使い方</h1>
+  <p class="tagline">実行順、データの受け渡し、サブグラフと並行処理</p>
+</header>
+
+<nav class="guide-nav" aria-label="ドキュメント">
+  <a href="index.ja.html">はじめに</a>
+  <span aria-current="page">グラフの使い方</span>
+  <a href="nodes.ja.html">ノードリファレンス</a>
+  <a href="extension.ja.html">C# での実行と拡張</a>
+  <a href="core-spec.ja.html">コア仕様書</a>
+  <a href="graphs.html" hreflang="en" lang="en">English</a>
+</nav>
+
+<div class="layout">
+<nav class="toc" aria-label="このページの目次">
+  <h2>このページの目次</h2>
+  <ol>
+    <li><a href="#execution">実行順と値の受け渡し</a></li>
+    <li><a href="#objects">サブグラフを呼び出す</a></li>
+    <li><a href="#race">Race で動作を中断する</a></li>
+    <li><a href="#cancel">実行を止める</a></li>
+    <li><a href="#unity">Unity のオブジェクトと値</a></li>
+    <li><a href="#nodes">次に読むもの</a></li>
+  </ol>
+</nav>
+
+<main>
+
+<h2 id="execution">1. 実行順と値の受け渡し</h2>
+
+<p><a href="index.ja.html#quickstart">クイックスタート</a>で作った <code>HideCube</code> を少し変えて、Cube が消えるまでの時間を1〜5秒の間でランダムに変えてみましょう。</p>
+
+<ol>
+  <li>編集用の <code>HideCube.unityflowgraph</code> を開いて、<code>Random</code> を一つ追加します。</li>
+  <li><code>Type</code> を <code>Float</code> に変更し、<code>min</code> を <code>1</code>、<code>max</code> を <code>5</code> にします。</li>
+  <li><code>Random</code> の <code>out</code> を <code>Wait</code> の <code>seconds</code> につないで保存します。元の3つのノードのつなぎ方はそのままです。</li>
+</ol>
+
+<!-- 撮影 4（任意）：元の3ノードを同じ配置に保ち、Random から Wait.seconds に入る線が見えるようにします。
+<figure>
+  <img src="hide-cube-random.png" alt="Start、Wait、SetActive をつなぐ実行線と、Random の出力を Wait の seconds に渡すデータ線">
+  <figcaption>Random の値が必要になるのは、Wait が待ち時間を読み取るときです。</figcaption>
+</figure>
+-->
+
+<p>再生中に Cube が消えたら、もう一度アクティブにしてみてください。<code>Wait</code> が始まるたびに待ち時間が決まります。待っている最中に、毎フレーム時間が変わることはありません。</p>
+
+<h3>2種類のノード</h3>
+
+<p><strong>フローノード</strong>は、実行ピンをつないだ順に処理を進めます。<code>Wait</code> のように時間のかかる処理も、完了してから次のノードに進みます。
+<strong>データノード</strong>は、フローノードが入力を読み取るときに必要な値を計算します。</p>
+
+<p>この例で <code>Random</code> はデータノードです。評価結果は<strong>キャッシュされません</strong>。同じ出力を <code>Log</code> と <code>Wait</code> の両方から読むと、それぞれで抽選が行われます。実際の待ち時間をログに残したい場合は、<code>Set</code> で一度変数に保存し、両方からその変数を読み取ってください。</p>
+
+<div class="tablewrap">
+<table>
+  <thead>
+    <tr><th>項目</th><th>フローノード</th><th>データノード</th></tr>
+  </thead>
+  <tbody>
+    <tr><td>実行ピン</td><td>あり</td><td>なし</td></tr>
+    <tr><td>実行のタイミング</td><td>前のノードから制御が渡ったとき</td>
+        <td>フローノードが入力を読み取ったとき（pull 評価）</td></tr>
+    <tr><td>処理にかかる時間</td><td>複数のフレームにまたがることができます。</td><td>同期処理で完了する必要があります。</td></tr>
+    <tr><td>副作用</td><td>変数の書き換えなどができます。</td><td>副作用を持たせないのが原則です。</td></tr>
+    <tr><td>例</td><td><code>Start</code> / <code>Log</code> / <code>Wait</code> /
+        <code>If</code> / <code>Set</code> / <code>Call</code></td>
+        <td><code>Add</code> / <code>Greater</code> / <code>Not</code> /
+        <code>GetMember</code></td></tr>
+  </tbody>
+</table>
+</div>
+<p>データノード同士が循環するようにつながっていると、コンパイル時にエラーになります。</p>
+
+<h3>変数と初期化</h3>
+
+<p>Blackboard で変数を宣言し、変数ノードをグラフに置くことで、現在の値をデータ入力へ渡せます。実行の途中で変数へ値を代入するには <code>Set</code> ノードを使います。</p>
+
+<p>Blackboard の初期値はインスタンス生成時（ルートグラフでは未設定の変数の初回実行時）に適用されます。計算した値を実行の開始時や終了時に代入するには、変数ノードを Graph Toolkit の Set モードにして、右クリックメニューの <strong>Timing</strong> を選びます。</p>
+<ul>
+  <li><strong>On Enter</strong>（既定）: 実行するたびに、最初のフローノードの前で代入します。</li>
+  <li><strong>On Exit</strong>: 正常終了、キャンセル、例外による停止のいずれでも代入します。リテラル入力欄のない参照型では、Value を未接続にすると null を代入できます。</li>
+</ul>
+<p>一つの変数に開始・終了それぞれ一つの Set モードノードを置けます。Value にはデータノードの出力や定数、変数を接続でき、同じタイミングの式は Blackboard の並び順で評価されます。開始時の代入は CallWith などで事前に設定された値も上書きします。その他のメンバは再実行時にも保持されます。</p>
+<p>用途セットで<a href="extension.ja.html#assignment">型ごとの代入通知</a>を登録すると、On Exit の代入をきっかけに C# 側で移動や注視の解除などを行えます。Race は中断されたグラフの終了処理まで待ってから次に進みます。</p>
+
+<h2 id="objects">2. サブグラフを呼び出す</h2>
+
+<p>「攻撃動作」のように、ほかのグラフから呼び出して使うグラフをサブグラフと呼びます。呼び出し方は、次の動作をいつ始めたいかで選びます。</p>
+
+<ul>
+  <li><strong>攻撃が終わってから次に進む</strong>場合は、<code>Call</code> で呼び出します。</li>
+  <li><strong>攻撃中に別の処理も進める</strong>場合は、<code>Spawn</code> で起動します。後から合流するには <code>Join</code> を使います。</li>
+  <li><strong>攻撃中に被弾したら攻撃を中断する</strong>場合は、<a href="#race"><code>Race</code></a> で攻撃動作とヒット検知を並行して実行します。</li>
+</ul>
+
+<h3>同じグラフを何度も使う</h3>
+
+<p>サブグラフは<strong>型</strong>として扱います。グラフの変数宣言がメンバに、フローが処理の本体にあたります。
+複数の動作を組み合わせるには、別のグラフをメンバとして持ち、処理を委ねます。継承の仕組みはありません。</p>
+
+<p>Blackboard で <code>GraphRuntimeAsset</code> 型の変数にサブグラフのアセットを指定すると、グラフの初期化時にそのサブグラフのインスタンス（<code>GraphObject</code>）が自動で生成され、変数に入ります。サブグラフがさらにサブグラフを持つ場合も同様に生成されます。自動生成が循環する設定はエラーです。
+この変数を <code>Call</code>、<code>Spawn</code>、<code>Race</code> に渡すと、同じインスタンスを実行できます。
+<code>GetMembers</code> で読み取るのも、このインスタンスのメンバの値です。</p>
+
+<h3>グラフ間での値の受け渡し</h3>
+
+<p>引数は呼び出し先のメンバに書き込み、戻り値は <code>Call</code> の終了後にメンバから読み取ります。<code>CallWith</code> を使うと、値の受け渡しと呼び出しを一つのノードで行えます。
+親グラフを暗黙に参照する <code>this</code> はありません。子から親を操作したい場合は、親のインスタンスをメンバとして明示的に渡してください。</p>
+
+<h2 id="race">3. Race で動作を中断する</h2>
+
+<p><a href="index.ja.html#what">敵の攻撃の例</a>では、「攻撃動作」と「ヒット検知」を別々のサブグラフにします。「ヒット検知」は、被弾するまで待って、被弾した時点で終了するように作ります。</p>
+
+<p>この例ではルートグラフの Blackboard に <code>GraphRuntimeAsset</code> 型の変数を二つ作り、それぞれの初期値に対応する <code>.flow</code> を指定します。二つの変数を <code>Race</code> の入力につなぎます。</p>
+
+<div class="tablewrap">
+<table>
+  <thead>
+    <tr><th>入力</th><th>先に終了した処理</th><th>出力</th><th>次の動作</th></tr>
+  </thead>
+  <tbody>
+    <tr><td><code>Target 1</code></td><td>攻撃動作</td><td><code>Finished 1</code></td><td>次の行動に移ります。</td></tr>
+    <tr><td><code>Target 2</code></td><td>ヒット検知</td><td><code>Finished 2</code></td><td>ひるみ動作に移ります。</td></tr>
+  </tbody>
+</table>
+</div>
+
+<p>どちらの経路でも、<code>Race</code> は残りの処理にキャンセルを要求し、停止を確認してから次の動作を始めます。</p>
+
+<p><code>Race</code> はフレームの終わりに各グラフの終了を確認します。同じフレームの終了確認までに複数のグラフが終了した場合は、入力番号が小さい方を優先します。
+相打ちのときにダメージリアクションを優先したい場合は、「ヒット検知」を <code>Target 1</code> にし、対応する出力も入れ替えてください。</p>
+
+<details>
+  <summary>標準ノードだけで分岐を試すには</summary>
+  <p>攻撃や被弾の処理を用意する前に、待ち時間が違う二つのグラフで確認できます。</p>
+  <ol>
+    <li><code>Start</code> と <code>Wait</code> だけのグラフを二つ作り、片方は3秒、もう片方は1秒に設定して保存します。</li>
+    <li>呼び出し元では <code>Start</code> を <code>Race</code> につなぎます。上の手順で <code>Target 1</code> に3秒のグラフ、<code>Target 2</code> に1秒のグラフを指定します。</li>
+    <li>二つの <code>Finished</code> 出力にそれぞれ <code>Log</code> をつなぎ、区別できるメッセージを設定します。呼び出し元を保存し、その <code>.flow</code> を <code>DyneinFlowRunner</code> で実行します。</li>
+  </ol>
+  <p>約1秒後に <code>Finished 2</code> のメッセージだけが表示されます。両方を1秒に変えて同じフレームに終了させると、今度は <code>Finished 1</code> のメッセージだけが表示されます。</p>
+</details>
+
+<h2 id="cancel">4. 実行を止める</h2>
+
+<p>待ち時間の途中で Cube を非アクティブにすると、コンポーネントが実行しているグラフ全体が止まります。一方、攻撃だけを止めて敵の行動を続けたいときは、攻撃のサブグラフを指定してキャンセルします。</p>
+
+<div class="tablewrap">
+<table>
+  <thead>
+    <tr><th>種類</th><th>きっかけ</th><th>停止する範囲</th></tr>
+  </thead>
+  <tbody>
+    <tr>
+      <td>ホストキャンセル</td>
+      <td>コンポーネントの無効化、GameObject の非アクティブ化、<code>GraphExecution.Stop()</code></td>
+      <td>グラフの実行全体を停止します。呼び出し先のフローにもキャンセルが伝わります。</td>
+    </tr>
+    <tr>
+      <td>ブランチキャンセル</td>
+      <td><code>Cancel</code> ノード、<code>GraphObject.CancelFlow()</code></td>
+      <td>指定したサブグラフのインスタンスと、その子フローを停止します。完了を待っていた呼び出し元は処理を続けます。</td>
+    </tr>
+  </tbody>
+</table>
+</div>
+
+<p>キャンセルしたフローを再実行すると、先頭から始まります。同じインスタンスならメンバの値は残りますが、On Enter を指定した変数は再度代入されます。
+途中から再開したい場合は、進捗をメンバに記録しておき、フローの先頭でその値に応じて分岐してください。</p>
+
+<h3>エラーや無限ループへの対処</h3>
+
+<ul>
+  <li>オブジェクトの操作で型を解決できない、入力が null になっている、指定したメンバが見つからないといった場合は、<strong>警告を出して処理を続けます</strong>。入力を読み取れなかった場合は、読み取り側の既定値を使います。</li>
+  <li>多くの入力不備の警告は、同じノードのインスタンスにつき1回だけ表示します。0除算など、評価のたびに表示される警告もあります。</li>
+  <li>ノードで例外が発生すると、そのグラフの実行は <code>Faulted</code> で終了します。呼び出し元のグラフは処理を続けます。</li>
+  <li>同期処理だけのループがフレームを占有しないよう、フローノードを64回実行するごとにホストに制御を戻します。</li>
+</ul>
+
+<h2 id="unity">5. Unity のオブジェクトと値</h2>
+
+<h3>操作対象を指定する</h3>
+
+<p><code>GetComponent</code> や <code>GetPosition</code> などでは、<code>target</code> ポートを接続しないと、グラフの実行主体（<code>owner</code>）が使われます。
+<code>DyneinFlowRunner</code> で実行している場合は、コンポーネントが付いている GameObject を基準に処理します。
+<code>Destroy</code> は誤って自分自身を破棄しないよう、対象を明示する必要があります。</p>
+
+<h3>ベクトル・Quaternion・Color を扱う</h3>
+
+<p>Unity 用の Flow Set では、ベクトル、Quaternion、Color の値をポートや変数に直接入力できます。Color はカラーピッカーで指定できます。
+たとえば Vector3 は <code>{"x":1,"y":2,"z":3}</code> のように、Color は <code>{"r":1,"g":0.5,"b":0,"a":1}</code> のように書き出されます。初期値を指定しない値型の変数は、各成分がゼロの状態から始まります。</p>
+
+<p>既存のベクトルの高さだけを変えるには、<code>Make</code> の <code>base</code> に元のベクトルをつなぎ、<code>y</code> に新しい値をつなぎます。
+<code>x</code> と <code>z</code> は元の値のままです。Color の透明度だけを変える場合も同様に <code>Make</code> の <code>base</code> に元の色をつなぎ、<code>a</code> を指定します。各メンバの値は <code>GetMember</code> で読み取れます。</p>
+
+<h3>接続時の型の自動判定</h3>
+
+<p>型を切り替えられるノードの多くは、既定で <code>Type</code> が <code>Auto</code> に設定されています。
+入力に接続した値から型を判定し、その結果をノードに保存します。グラフを開き直しても判定結果は残ります。
+型を変更する場合は、<code>Type</code> を明示するか、<code>Auto</code> のまま別の型の値をつなぎ直してください。</p>
+
+<p><code>GetMember</code> は、接続したオブジェクトと選択したメンバから出力の型を判定します。
+<code>Make</code> は、<code>Type</code> が空欄のときに <code>base</code> に登録済みの値型をつなぐと、その型名が自動で入力されます。</p>
+
+<h2 id="nodes">6. 次に読むもの</h2>
+
+<ul>
+  <li id="object-nodes"><a href="nodes.ja.html">ノードリファレンス</a>で、標準ノードの用途、設定、主な入出力を確認できます。<a href="nodes.ja.html#subgraphs">サブグラフと並行処理のノード</a>もこちらにまとめています。</li>
+  <li><a href="extension.ja.html">C# での実行と拡張</a>では、プロジェクトに合わせたノードや型の追加方法を紹介します。</li>
+</ul>
+
+</main>
+</div>
+
+<footer class="pagefoot">
+  <span><a href="index.ja.html">Dynein</a> · <a href="../README.ja.md">README</a> · <a href="../CHANGELOG.ja.md">変更履歴</a></span>
+  <span><a href="../LICENSE.md">MIT License</a> · © 2026 Masahiro Nitta</span>
+</footer>
+
+</div>
+</body>
+</html>

@@ -1,0 +1,12 @@
+{
+  "format": 1,
+  "name": "StageClearWatch",
+  "entry": 0,
+  "nodes": [{
+      "type": "Start",
+      "next": [1]
+    }, {
+      "type": "WaitForStageClear",
+      "next": [-1]
+    }]
+}

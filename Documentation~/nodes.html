@@ -1,0 +1,274 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Dynein — Node Reference</title>
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<div class="page">
+
+<header class="masthead">
+  <img class="logo" src="Dynein.png" alt="" width="1024" height="1024">
+  <h1>Dynein <span>/</span> Node Reference</h1>
+  <p class="tagline">Standard nodes, their uses, and main settings, inputs and outputs</p>
+</header>
+
+<nav class="guide-nav" aria-label="Documentation">
+  <a href="index.html">Getting Started</a>
+  <a href="graphs.html">Using Graphs</a>
+  <span aria-current="page">Node Reference</span>
+  <a href="extension.html">Execution and Extension in C#</a>
+  <a href="core-spec.html">Core Specification</a>
+  <a href="nodes.ja.html" hreflang="ja" lang="ja">日本語</a>
+</nav>
+
+<div class="layout">
+<nav class="toc" aria-label="Table of contents">
+  <h2>By category</h2>
+  <ol>
+    <li><a href="#flow">Execution, branching and waiting</a></li>
+    <li><a href="#arithmetic">Arithmetic</a></li>
+    <li><a href="#conditions">Conditions and comparisons</a></li>
+    <li><a href="#conversion">Type conversion and display strings</a></li>
+    <li><a href="#subgraphs">Subgraphs and concurrency</a></li>
+    <li><a href="#members">Members and value types</a></li>
+    <li><a href="#gameobject">Unity — GameObject and Component</a></li>
+    <li><a href="#transform">Unity — Position and rotation</a></li>
+    <li><a href="#vector">Unity — Vectors and interpolation</a></li>
+    <li><a href="#environment">Unity — Time and randomness</a></li>
+  </ol>
+</nav>
+
+<main class="node-reference">
+
+<p>This reference lists the standard nodes available in the Unity Flow Graph node library, grouped by purpose. Node names match those displayed in the editor.</p>
+
+<p><strong>Flow</strong> nodes execute in the order of their execution pin connections. <strong>Data</strong> nodes are evaluated when their values are read. See <a href="graphs.html#execution">Using Graphs</a> for execution order and passing values. The tables omit common execution pins and show the main settings and data inputs and outputs.</p>
+
+<h2 id="flow">Execution, branching and waiting</h2>
+
+<p>These flow nodes determine execution order. Connect the execution outputs to specify what happens next.</p>
+
+<div class="tablewrap">
+<table>
+  <thead>
+    <tr><th>Node</th><th>Kind</th><th>Purpose</th><th>Main settings / I/O</th></tr>
+  </thead>
+  <tbody>
+    <tr id="node-start"><td><code>Start</code></td><td>Flow</td><td>Starts graph execution.</td><td>Execution output <code>out</code></td></tr>
+    <tr id="node-if"><td><code>If</code></td><td>Flow</td><td>Branches based on whether a condition is true.</td><td><code>condition</code> → <code>true</code> / <code>false</code></td></tr>
+    <tr id="node-switch"><td><code>Switch</code></td><td>Flow</td><td>Branches on the first matching case, checking them in order. If none match, proceeds to Default.</td><td><code>Type</code>, <code>Count</code> (1–16), <code>value</code>, each <code>Case</code></td></tr>
+    <tr id="node-wait"><td><code>Wait</code></td><td>Flow</td><td>Waits for the specified number of seconds, affected by Unity's timeScale.</td><td><code>seconds</code></td></tr>
+    <tr id="node-waitframe"><td><code>WaitFrame</code></td><td>Flow</td><td>Waits for the specified number of frames. Values below 1 wait one frame.</td><td><code>frames</code></td></tr>
+    <tr id="node-set"><td><code>Set</code></td><td>Flow</td><td>Assigns a value to a variable at a point in the flow.</td><td><code>Variable</code>, <code>value</code></td></tr>
+    <tr id="node-log"><td><code>Log</code></td><td>Flow</td><td>Writes a message to the Console.</td><td><code>message</code></td></tr>
+  </tbody>
+</table>
+</div>
+
+<h2 id="arithmetic">Arithmetic</h2>
+
+<p>Choose Int or Float on arithmetic nodes with a <code>Type</code> option. For variadic inputs, use <code>Count</code> to select 2–8 inputs. Subtraction and division with multiple values are performed in input order.</p>
+
+<div class="tablewrap">
+<table>
+  <thead>
+    <tr><th>Node</th><th>Kind</th><th>Purpose</th><th>Main settings / I/O</th></tr>
+  </thead>
+  <tbody>
+    <tr id="node-add"><td><code>Add</code></td><td>Data</td><td>Adds the inputs together.</td><td>Numbers → sum</td></tr>
+    <tr id="node-subtract"><td><code>Subtract</code></td><td>Data</td><td>Subtracts the remaining values from the first in order.</td><td>Numbers → difference</td></tr>
+    <tr id="node-multiply"><td><code>Multiply</code></td><td>Data</td><td>Multiplies the inputs together.</td><td>Numbers → product</td></tr>
+    <tr id="node-divide"><td><code>Divide</code></td><td>Data</td><td>Divides the first value by the remaining values in order. Integer results are truncated towards zero.</td><td>Numbers → quotient</td></tr>
+    <tr id="node-modulo"><td><code>Modulo</code></td><td>Data</td><td>Returns the remainder of integer division.</td><td><code>a</code>, <code>b</code> → remainder</td></tr>
+    <tr id="node-min"><td><code>Min</code></td><td>Data</td><td>Returns the smallest input value.</td><td>Numbers → minimum</td></tr>
+    <tr id="node-max"><td><code>Max</code></td><td>Data</td><td>Returns the largest input value.</td><td>Numbers → maximum</td></tr>
+    <tr id="node-clamp"><td><code>Clamp</code></td><td>Data</td><td>Constrains a value to the specified range.</td><td><code>value</code>, <code>min</code>, <code>max</code> → clamped value</td></tr>
+  </tbody>
+</table>
+</div>
+
+<h2 id="conditions">Conditions and comparisons</h2>
+
+<p>Variadic comparisons evaluate every adjacent pair of values. For example, <code>Greater</code> returns true for inputs 3, 2, 1.</p>
+
+<div class="tablewrap">
+<table>
+  <thead>
+    <tr><th>Node</th><th>Kind</th><th>Purpose</th><th>Main settings / I/O</th></tr>
+  </thead>
+  <tbody>
+    <tr id="node-and"><td><code>And</code></td><td>Data</td><td>Returns true if all inputs are true.</td><td>bool values → bool</td></tr>
+    <tr id="node-or"><td><code>Or</code></td><td>Data</td><td>Returns true if any input is true.</td><td>bool values → bool</td></tr>
+    <tr id="node-not"><td><code>Not</code></td><td>Data</td><td>Inverts true and false.</td><td><code>value</code> → bool</td></tr>
+    <tr id="node-equal"><td><code>Equal</code></td><td>Data</td><td>Returns true if all inputs are equal. Also supports comparisons of enums, for example.</td><td><code>Type</code>, <code>Count</code>, values → bool</td></tr>
+    <tr id="node-greater"><td><code>Greater</code></td><td>Data</td><td>Tests whether the inputs are strictly decreasing from left to right (a &gt; b &gt; c).</td><td>Numbers → bool</td></tr>
+    <tr id="node-greaterorequal"><td><code>GreaterOrEqual</code></td><td>Data</td><td>Tests whether the inputs are non-increasing (a &gt;= b &gt;= c).</td><td>Numbers → bool</td></tr>
+    <tr id="node-less"><td><code>Less</code></td><td>Data</td><td>Tests whether the inputs are strictly increasing from left to right (a &lt; b &lt; c).</td><td>Numbers → bool</td></tr>
+    <tr id="node-lessorequal"><td><code>LessOrEqual</code></td><td>Data</td><td>Tests whether the inputs are non-decreasing (a &lt;= b &lt;= c).</td><td>Numbers → bool</td></tr>
+  </tbody>
+</table>
+</div>
+
+<h2 id="conversion">Type conversion and display strings</h2>
+
+<p>When a node expects a particular input type, a registered conversion may be applied automatically. Use these nodes to convert explicitly or specify a display format.</p>
+
+<div class="tablewrap">
+<table>
+  <thead>
+    <tr><th>Node</th><th>Kind</th><th>Purpose</th><th>Main settings / I/O</th></tr>
+  </thead>
+  <tbody>
+    <tr id="node-tostring"><td><code>ToString</code></td><td>Data</td><td>Converts an integer, float or bool to a string.</td><td><code>Type</code>, <code>value</code> → string</td></tr>
+    <tr id="node-toint"><td><code>ToInt</code></td><td>Data</td><td>Converts a float or string to an integer. Fractional parts are truncated towards zero.</td><td><code>Type</code>, <code>value</code> → int</td></tr>
+    <tr id="node-tofloat"><td><code>ToFloat</code></td><td>Data</td><td>Converts an int or string to a floating-point number.</td><td><code>Type</code>, <code>value</code> → float</td></tr>
+    <tr id="node-tobool"><td><code>ToBool</code></td><td>Data</td><td>Converts a string to bool. Only true, regardless of case, produces true.</td><td><code>value</code> → bool</td></tr>
+    <tr id="node-floattostring"><td><code>FloatToString</code></td><td>Data</td><td>Formats a float with a specified number of decimal places, sign and digit grouping.</td><td><code>value</code>, <code>Decimals</code> (default: 3), <code>Sign</code>, <code>Grouping</code></td></tr>
+    <tr id="node-inttostring"><td><code>IntToString</code></td><td>Data</td><td>Formats an integer with minimum digits (zero-padding), sign and digit grouping.</td><td><code>value</code>, <code>Min Digits</code>, <code>Sign</code>, <code>Grouping</code></td></tr>
+  </tbody>
+</table>
+</div>
+
+<h2 id="subgraphs">Subgraphs and concurrency</h2>
+
+<p>Use these nodes to combine graphs. <code>Race</code> accepts idle graph instances or graph types. Async operation handles returned by custom nodes can also be used with <code>Race</code>, <code>Join</code>, <code>Cancel</code> and <code>IsRunning</code>. See <a href="graphs.html#objects">Calling subgraphs</a> and <a href="graphs.html#race">Interrupting behaviour with Race</a> for guidance and connection examples.</p>
+
+<div class="tablewrap">
+<table>
+  <thead>
+    <tr><th>Node</th><th>Kind</th><th>Purpose</th><th>Main settings / I/O</th></tr>
+  </thead>
+  <tbody>
+    <tr id="node-graphtype"><td><code>GraphType</code></td><td>Data</td><td>Retrieves a graph type (definition) from an asset or registered name.</td><td><code>asset</code> or <code>Name</code> → graph type</td></tr>
+    <tr id="node-new"><td><code>New</code></td><td>Flow</td><td>Creates a new instance from a graph type without running its flow.</td><td><code>Asset</code>, <code>Type</code>, or <code>type</code> input → <code>instance</code></td></tr>
+    <tr id="node-call"><td><code>Call</code></td><td>Flow</td><td>Runs the target and waits for it to finish. Reusing an instance preserves member values across calls.</td><td><code>target</code> → <code>instance</code></td></tr>
+    <tr id="node-callwith"><td><code>CallWith</code></td><td>Flow</td><td>Passes values to members and runs the target as Call does.</td><td><code>target</code>, <code>Args</code> (comma-separated member names), argument values → <code>instance</code></td></tr>
+    <tr id="node-spawn"><td><code>Spawn</code></td><td>Flow</td><td>Starts the target and proceeds without waiting. The spawned graph can keep running after the caller completes normally.</td><td><code>target</code> → <code>instance</code></td></tr>
+    <tr id="node-race"><td><code>Race</code></td><td>Flow</td><td>Runs 2–16 participants concurrently. When one finishes, waits for the others to stop, then follows the corresponding output.</td><td><code>Count</code>, <code>Target 1</code>… → corresponding <code>Finished</code>, <code>winner</code></td></tr>
+    <tr id="node-isrunning"><td><code>IsRunning</code></td><td>Data</td><td>Checks whether the target is running.</td><td><code>target</code> → bool</td></tr>
+    <tr id="node-join"><td><code>Join</code></td><td>Flow</td><td>Waits for all specified targets (1–8) to finish. Continues immediately if they have already finished.</td><td><code>Count</code>, <code>Target 1</code>…</td></tr>
+    <tr id="node-cancel"><td><code>Cancel</code></td><td>Flow</td><td>Requests cancellation of a running target. Use with Join to wait until it has stopped.</td><td><code>target</code></td></tr>
+  </tbody>
+</table>
+</div>
+
+<h2 id="members">Members and value types</h2>
+
+<p>Use these nodes to read and write values held by graphs and C# objects, and to construct value types.</p>
+
+<div class="tablewrap">
+<table>
+  <thead>
+    <tr><th>Node</th><th>Kind</th><th>Purpose</th><th>Main settings / I/O</th></tr>
+  </thead>
+  <tbody>
+    <tr id="node-getmember"><td><code>GetMember</code></td><td>Data</td><td>Reads a specified member, including members of value types.</td><td><code>object</code>, <code>Member</code> → <code>out</code></td></tr>
+    <tr id="node-getmembers"><td><code>GetMembers</code></td><td>Data</td><td>Expands the target's members into separate output ports named after each member.</td><td><code>object</code>, <code>Subgraph Schema (optional)</code> if needed → individual members</td></tr>
+    <tr id="node-setmember"><td><code>SetMember</code></td><td>Flow</td><td>Writes a specified member. Cannot write directly to value types such as structs.</td><td><code>object</code>, <code>Member</code>, <code>value</code></td></tr>
+    <tr id="node-make"><td><code>Make</code></td><td>Data</td><td>Constructs a value type such as a vector or Quaternion. Use <code>base</code> to copy an existing value and change individual members.</td><td><code>Type</code>, <code>base</code>, individual members → <code>out</code></td></tr>
+  </tbody>
+</table>
+</div>
+
+<h2 id="gameobject">Unity — GameObject and Component</h2>
+
+<p>Behaviour when <code>target</code> is omitted depends on the node. See also <a href="graphs.html#unity">Unity objects and values</a>.</p>
+
+<div class="tablewrap">
+<table>
+  <thead>
+    <tr><th>Node</th><th>Kind</th><th>Purpose</th><th>Main settings / I/O</th></tr>
+  </thead>
+  <tbody>
+    <tr id="node-self"><td><code>Self</code></td><td>Data</td><td>Gets the GameObject running the graph and its Transform.</td><td><code>gameObject</code>, <code>transform</code></td></tr>
+    <tr id="node-getcomponent"><td><code>GetComponent</code></td><td>Data</td><td>Gets a component of the specified type. Scope is Self (default), Children or Parent. Child and parent searches include the target itself; Include Inactive allows searching inactive objects. Returns null if no component is found.</td><td><code>target</code>, <code>Type</code>, <code>Scope</code>, <code>Include Inactive</code> → <code>out</code></td></tr>
+    <tr id="node-isvalid"><td><code>IsValid</code></td><td>Data</td><td>Returns true for a non-null value. Destroyed Unity objects also return false.</td><td><code>value</code> → bool</td></tr>
+    <tr id="node-gettransform"><td><code>GetTransform</code></td><td>Data</td><td>Gets the target's Transform.</td><td><code>target</code> → <code>out</code></td></tr>
+    <tr id="node-setactive"><td><code>SetActive</code></td><td>Flow</td><td>Sets a GameObject's active state. If <code>target</code> is omitted, uses the owner.</td><td><code>target</code>, <code>active</code></td></tr>
+    <tr id="node-destroy"><td><code>Destroy</code></td><td>Flow</td><td>Destroys the specified Unity object. If a Component is specified, destroys only that component.</td><td><code>target</code> (required)</td></tr>
+    <tr id="node-instantiate"><td><code>Instantiate</code></td><td>Flow</td><td>Clones a GameObject. If a position is specified, the clone is created there.</td><td><code>original</code>, <code>position</code>, <code>rotation</code> → <code>instance</code></td></tr>
+  </tbody>
+</table>
+</div>
+
+<h2 id="transform">Unity — Position and rotation</h2>
+
+<p>Nodes with <code>Space</code> offer World or Local. When getting or setting position and rotation, these mean world space or parent-relative local space. For incremental movement and rotation, they mean world axes or the object's own axes.</p>
+
+<div class="tablewrap">
+<table>
+  <thead>
+    <tr><th>Node</th><th>Kind</th><th>Purpose</th><th>Main settings / I/O</th></tr>
+  </thead>
+  <tbody>
+    <tr id="node-setparent"><td><code>SetParent</code></td><td>Flow</td><td>Changes the parent Transform. An omitted target uses the owner; an omitted or null parent detaches the target. worldPositionStays defaults to true. An unresolved target or non-null parent faults the flow.</td><td><code>target</code>, <code>parent</code>, <code>worldPositionStays</code></td></tr>
+    <tr id="node-getposition"><td><code>GetPosition</code></td><td>Data</td><td>Gets the current position.</td><td><code>target</code>, <code>Space</code> → <code>out</code></td></tr>
+    <tr id="node-setposition"><td><code>SetPosition</code></td><td>Flow</td><td>Moves the target to a specified position.</td><td><code>target</code>, <code>Space</code>, <code>position</code></td></tr>
+    <tr id="node-getrotation"><td><code>GetRotation</code></td><td>Data</td><td>Gets the current rotation as both a Quaternion and Euler angles.</td><td><code>target</code>, <code>Space</code> → <code>rotation</code>, <code>euler</code></td></tr>
+    <tr id="node-setrotation"><td><code>SetRotation</code></td><td>Flow</td><td>Sets the specified rotation. A Quaternion takes precedence when supplied.</td><td><code>target</code>, <code>Space</code>, <code>rotation</code> or <code>euler</code></td></tr>
+    <tr id="node-translate"><td><code>Translate</code></td><td>Flow</td><td>Moves by the specified vector.</td><td><code>target</code>, <code>Space</code>, <code>delta</code></td></tr>
+    <tr id="node-rotate"><td><code>Rotate</code></td><td>Flow</td><td>Rotates by the specified Euler angles (degrees).</td><td><code>target</code>, <code>Space</code>, <code>euler</code></td></tr>
+    <tr id="node-lookat"><td><code>LookAt</code></td><td>Flow</td><td>Orients the target towards a specified object or point.</td><td><code>target</code>, <code>at</code> or <code>point</code></td></tr>
+  </tbody>
+</table>
+</div>
+
+<h2 id="vector">Unity — Vectors and interpolation</h2>
+
+<p>Switch vector operations between Vector2 and Vector3 with <code>Type</code>. Use <a href="#node-make">Make</a> to construct vectors from individual components.</p>
+
+<div class="tablewrap">
+<table>
+  <thead>
+    <tr><th>Node</th><th>Kind</th><th>Purpose</th><th>Main settings / I/O</th></tr>
+  </thead>
+  <tbody>
+    <tr id="node-addvector"><td><code>AddVector</code></td><td>Data</td><td>Adds multiple vectors.</td><td>Vectors → vector</td></tr>
+    <tr id="node-subtractvector"><td><code>SubtractVector</code></td><td>Data</td><td>Subtracts the remaining vectors from the first in order.</td><td>Vectors → vector</td></tr>
+    <tr id="node-scalevector"><td><code>ScaleVector</code></td><td>Data</td><td>Scales a vector by the specified factor.</td><td><code>value</code>, <code>scale</code> → vector</td></tr>
+    <tr id="node-normalizevector"><td><code>NormalizeVector</code></td><td>Data</td><td>Normalises a vector to unit length. A zero vector remains zero.</td><td><code>value</code> → vector</td></tr>
+    <tr id="node-vectorlength"><td><code>VectorLength</code></td><td>Data</td><td>Returns the length of a vector.</td><td><code>value</code> → float</td></tr>
+    <tr id="node-dot"><td><code>Dot</code></td><td>Data</td><td>Returns the dot product of two vectors.</td><td><code>a</code>, <code>b</code> → float</td></tr>
+    <tr id="node-distance"><td><code>Distance</code></td><td>Data</td><td>Returns the distance between two points.</td><td><code>a</code>, <code>b</code> → float</td></tr>
+    <tr id="node-lerp"><td><code>Lerp</code></td><td>Data</td><td>Linearly interpolates between two values. Supports Float, Vector2, Vector3 and Color. <code>t</code> is clamped to 0–1.</td><td><code>Type</code>, <code>a</code>, <code>b</code>, <code>t</code> → interpolated value</td></tr>
+    <tr id="node-movetowards"><td><code>MoveTowards</code></td><td>Data</td><td>Moves a value towards its target. Supports Float, Vector2 and Vector3. maxDelta specifies the maximum change per evaluation (negative values move away from the target). For time-based changes, supply speed multiplied by deltaTime.</td><td><code>Type</code>, <code>current</code>, <code>target</code>, <code>maxDelta</code> → <code>out</code></td></tr>
+    <tr id="node-slerp"><td><code>Slerp</code></td><td>Data</td><td>Spherically interpolates two Quaternions. <code>t</code> is clamped to 0–1.</td><td><code>a</code>, <code>b</code>, <code>t</code> → Quaternion</td></tr>
+    <tr id="node-tovector2"><td><code>ToVector2</code></td><td>Data</td><td>Extracts x and y from a Vector3.</td><td><code>value</code> → Vector2</td></tr>
+    <tr id="node-tovector3"><td><code>ToVector3</code></td><td>Data</td><td>Converts a Vector2 to a Vector3 with z = 0.</td><td><code>value</code> → Vector3</td></tr>
+    <tr id="node-euler"><td><code>Euler</code></td><td>Data</td><td>Converts Euler angles (degrees) to a Quaternion.</td><td><code>x</code>, <code>y</code>, <code>z</code> → Quaternion</td></tr>
+  </tbody>
+</table>
+</div>
+
+<h2 id="environment">Unity — Time and randomness</h2>
+
+<p>The current value is calculated each time an input reads it.</p>
+
+<div class="tablewrap">
+<table>
+  <thead>
+    <tr><th>Node</th><th>Kind</th><th>Purpose</th><th>Main settings / I/O</th></tr>
+  </thead>
+  <tbody>
+    <tr id="node-time"><td><code>Time</code></td><td>Data</td><td>Gets elapsed game time and frame durations.</td><td><code>time</code>, <code>deltaTime</code>, <code>unscaledDeltaTime</code></td></tr>
+    <tr id="node-random"><td><code>Random</code></td><td>Data</td><td>Returns a random value in the specified range. The upper bound is exclusive for Int and inclusive for Float. Store a value in a variable to reuse it.</td><td><code>Type</code>, <code>min</code>, <code>max</code> → <code>out</code></td></tr>
+  </tbody>
+</table>
+</div>
+
+<p>See the <a href="core-spec.html#nodes">Core Specification</a> for precise runtime semantics and type names in <code>.flow</code>. To add your own nodes and types, see <a href="extension.html#flowsets">Extending with Flow Sets</a>.</p>
+
+</main>
+</div>
+
+<footer class="pagefoot">
+  <span><a href="index.html">Dynein</a> · <a href="../README.md">README</a> · <a href="../CHANGELOG.md">Changelog</a></span>
+  <span><a href="../LICENSE.md">MIT License</a> · © 2026 Masahiro Nitta</span>
+</footer>
+
+</div>
+</body>
+</html>

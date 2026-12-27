@@ -1,0 +1,17 @@
+{
+    "name": "Dynein.Unity",
+    "rootNamespace": "Dynein.Unity",
+    "references": [
+        "Dynein",
+        "UniTask"
+    ],
+    "includePlatforms": [],
+    "excludePlatforms": [],
+    "allowUnsafeCode": false,
+    "overrideReferences": false,
+    "precompiledReferences": [],
+    "autoReferenced": true,
+    "defineConstraints": [],
+    "versionDefines": [],
+    "noEngineReferences": false
+}
