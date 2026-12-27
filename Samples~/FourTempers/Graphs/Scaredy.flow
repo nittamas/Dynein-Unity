@@ -68,7 +68,7 @@
           "type": "string"
         },
         "seconds": {
-          "const": 0.15,
+          "const": 0.1,
           "type": "float"
         }
       },
@@ -108,7 +108,7 @@
       "type": "ChasePlayer",
       "inputs": {
         "within": {
-          "const": 2.3,
+          "const": 3,
           "type": "float"
         },
         "speed": {
@@ -131,7 +131,7 @@
           "var": "attack"
         },
         "values": [{
-            "const": 0.85,
+            "const": 0.7,
             "type": "float"
           }, {
             "const": 1.2,

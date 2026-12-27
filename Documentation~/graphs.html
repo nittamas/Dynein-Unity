@@ -199,13 +199,13 @@ To resume from a particular point, record progress in a member and branch based 
 When running with <code>DyneinFlowRunner</code>, the operation is based on the GameObject to which the component is attached.
 <code>Destroy</code> requires an explicit target to avoid accidentally destroying the owner.</p>
 
-<h3>Working with vectors and Quaternions</h3>
+<h3>Working with vectors, Quaternions and colors</h3>
 
-<p>The Unity Flow Set allows vectors and Quaternions to be entered directly into ports and variables.
-For example, a Vector3 is exported as <code>{"x":1,"y":2,"z":3}</code>. A value-type variable without an explicit initial value starts with all components set to zero.</p>
+<p>The Unity Flow Set allows vectors, Quaternions and Color values to be entered directly into ports and variables. Use the color picker for Color values.
+For example, a Vector3 is exported as <code>{"x":1,"y":2,"z":3}</code>, and a Color as <code>{"r":1,"g":0.5,"b":0,"a":1}</code>. A value-type variable without an explicit initial value starts with all components set to zero.</p>
 
 <p>To change only the height of an existing vector, connect the original vector to <code>base</code> on <code>Make</code> and connect the new value to <code>y</code>.
-<code>x</code> and <code>z</code> retain their original values. Use <code>GetMember</code> to read individual members.</p>
+<code>x</code> and <code>z</code> retain their original values. The same approach can change only the alpha of a Color: connect the original color to <code>base</code> and supply <code>a</code>. Use <code>GetMember</code> to read individual members.</p>
 
 <h3>Automatic type detection on connection</h3>
 

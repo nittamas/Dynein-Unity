@@ -11,6 +11,10 @@ AI がプログラムを書けるようになった今も、どんな仕様に�
 実際に動くプログラムそのものを、仕様書のように読めたらどうだろう。
 Dynein は、そんなノードグラフを目指して作られました。
 
+<img src="Documentation~/hit-watch.png" alt="Race で敵の行動と被弾の監視を並行して実行するグラフ" width="80%">
+
+敵が行動中に攻撃を受けると、今の行動を中断し、体力が尽きていれば倒れ、残っていればひるみます。
+
 ## 特徴
 ### 用途別に最適化できる
 プロジェクトごとにノードや型を拡張し、敵の挙動用、UI フロー用といった用途別に最適化されたセットを作ることができます。その仕様を表現するのに必要なノードだけを用意できます。
@@ -56,23 +60,29 @@ UniTask はパッケージ依存として**宣言していません**。別途�
 
 ## サンプル
 
+**Four Tempers** を試す場合は、Universal Render Pipeline（URP）を使用する Unity プロジェクトを用意してください。
+
 Dynein を導入したあと、**Window > Package Manager** で Dynein を選び、**Samples** タブで取り込みたいサンプルの **Import** を押してください。プロジェクトの `Assets/Samples/Dynein/` にコピーされます。
 
 ### Four Tempers
 
-![コックがフライパンを床に叩きつけ、敵を吹き飛ばしているところ](Documentation~/four-tempers.png)
+<img src="Documentation~/four-tempers.png" alt="フライパンで敵を吹き飛ばす" width="60%">
 
-小さなアクションゲームです。4 体の敵が 1 つのグラフを共有し、違うのはそこに差し込む「性格」だけです。Race、サブグラフ、独自ノードの使い方がわかります。遊び方とグラフを読む順番は、サンプルの [README](Samples~/FourTempers/README.ja.md) を参照してください。
+小さなアクションゲームです。4 体の敵が `EnemyTurn` というグラフを共有し、それぞれに違う「性格」のグラフを差し込んでいます。冒頭の図はその簡略版です。ゲームでは、プレイヤーがフライパンを拾ったり壊したりしたときにも敵の行動が中断されます。
 
-取り込んだら `FourTempers.unity` を開いて再生します。URP と Built-in Render Pipeline で動きます。
+Race、サブグラフ、独自ノードの使い方がわかります。遊び方とグラフを読む順番は、サンプルの [README](Samples~/FourTempers/README.ja.md) を参照してください。
+
+取り込んだら `FourTempers.unity` を開いて再生します。
 
 ### Basic
 
 変数、算術演算、条件分岐を使った手書きの `.flow` です。
 
+GameObject に `DyneinFlowRunner` を追加し、**Graphs** に要素を一つ追加して、**Graph** に `Sample.flow` を指定します。再生すると、1 秒後に Console に `Dynein: count > threshold` と表示されます。
+
 ## ドキュメント
 
-`Documentation~/` に詳細ドキュメントがあります。
+ローカルで読む場合は、`Documentation~/` の [index.ja.html](Documentation~/index.ja.html) をブラウザで開いてください。
 
 - **[はじめに](Documentation~/index.ja.html)** ([English](Documentation~/index.html))
   — Dynein とは何か、特徴とクイックスタート

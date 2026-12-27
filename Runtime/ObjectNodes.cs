@@ -55,7 +55,7 @@ namespace Dynein
             // operation handles already identify one particular execution.
             for (int i = 0; i < count; i++)
             {
-                var raw = GetInputRaw("target" + i);
+                var raw = GetInputRaw(CallSupport.targetNames[i]);
                 if (raw is GraphOperation operation)
                 {
                     for (int j = 0; j < i; j++)
@@ -98,7 +98,7 @@ namespace Dynein
                 {
                     if (operations[i] is GraphOperation operation)
                     {
-                        tasks[i] = WaitOperation(operation).Preserve();
+                        tasks[i] = WaitOperation(operation);
                         started++;
                         continue;
                     }
@@ -108,7 +108,7 @@ namespace Dynein
                         WarnOnce($"Dynein: Race: target{i} became busy during startup");
                         return -1;
                     }
-                    tasks[i] = CallSupport.Execute(children[i], caller, lifetime.Token).Preserve();
+                    tasks[i] = CallSupport.Execute(children[i], caller, lifetime.Token);
                     started++;
                 }
                 while (winner < 0)
@@ -131,10 +131,15 @@ namespace Dynein
                     // Already-started handles belong to their original graph, but Race
                     // owns cancellation of its participants until all cleanup has finished.
                     for (int i = 0; i < started; i++) operations[i]?.Stop();
-                    // Cleanup must finish even when our caller is cancelled.
-                    while (scope.IsActive) await GraphHost.scheduler.Yield(CancellationToken.None);
+                    // Await participants directly so cleanup can resume without an extra Update.
                     for (int i = 0; i < started; i++)
-                        await tasks[i].SuppressCancellationThrow();
+                    {
+                        // Consume even completed tasks so UniTask can return their runners to the pool.
+                        try { await tasks[i]; }
+                        catch (OperationCanceledException) { }
+                    }
+                    // Spawned descendants can outlive their parents, even when our caller is cancelled.
+                    while (scope.IsActive) await GraphHost.scheduler.Yield(CancellationToken.None);
                 }
             }
             cancel.ThrowIfCancellationRequested();
@@ -188,13 +193,19 @@ namespace Dynein
     /// <summary>Call / CallWith / Spawn の共通処理(対象解決と実行)</summary>
     static class CallSupport
     {
+        internal static readonly string[] targetNames =
+        {
+            "target0", "target1", "target2", "target3", "target4", "target5", "target6", "target7",
+            "target8", "target9", "target10", "target11", "target12", "target13", "target14", "target15"
+        };
+
         public struct Resolved
         {
             /// <summary>サブグラフインスタンス(グラフ呼びのとき)</summary>
             public GraphObject? instance;
 
             /// <summary>C# 呼び出し(IGraphCallable / RegisterInvoker のとき)</summary>
-            public Func<GraphContext, CancellationToken, UniTask>? callable;
+            public Func<object, GraphContext, CancellationToken, UniTask>? callable;
 
             /// <summary>instance 出力・引数注入の対象(インスタンスまたは C# オブジェクト)</summary>
             public object? target;
@@ -213,15 +224,14 @@ namespace Dynein
                     resolved.instance = graphObject;
                     resolved.target = graphObject;
                     return true;
-                case IGraphCallable graphCallable:
-                    resolved.callable = graphCallable.ExecuteAsync;
+                case IGraphCallable:
+                    resolved.callable = static (target, ctx, ct) => ((IGraphCallable)target).ExecuteAsync(ctx, ct);
                     resolved.target = raw;
                     return true;
             }
             if (raw != null && raw is not string && context.types.TryGetInvoker(raw.GetType(), out var invoker))
             {
-                var target = raw;
-                resolved.callable = (ctx, ct) => invoker(target, ctx, ct);
+                resolved.callable = invoker;
                 resolved.target = raw;
                 return true;
             }
@@ -277,7 +287,7 @@ namespace Dynein
             {
                 try
                 {
-                    await resolved.callable(context, cancel);
+                    await resolved.callable(resolved.target!, context, cancel);
                 }
                 catch (OperationCanceledException)
                 {
@@ -455,13 +465,14 @@ namespace Dynein
                 return 0;
             }
 
-            int valueCount = GetInputCount("values");
+            var values = GetInputs("values");
+            int valueCount = values.Count;
             if (valueCount != args.Length)
                 WarnOnce($"Dynein: CallWith: There are {args.Length} argument names but {valueCount} values");
             int count = Math.Min(valueCount, args.Length);
             for (int i = 0; i < count; i++)
             {
-                var value = GetInputElement<object?>("values", i, null);
+                var value = values.Get<object?>(i, null);
                 switch (MemberWrite.Write(context, resolved.target, args[i], value))
                 {
                     case MemberWrite.Result.OkUndeclared:
@@ -519,6 +530,9 @@ namespace Dynein
 
         static async UniTaskVoid Detached(CallSupport.Resolved resolved, GraphContext context, CancellationToken cancel)
         {
+            // Graph children retain the link themselves. A detached C# call has no GraphExecution.
+            var owner = resolved.instance == null ? context.execution : null;
+            owner?.RetainCancellation();
             try
             {
                 await CallSupport.Execute(resolved, context, cancel);
@@ -527,6 +541,7 @@ namespace Dynein
             {
                 // ホストのキャンセルによる停止は正常系
             }
+            finally { owner?.ReleaseCancellation(); }
         }
     }
 
@@ -576,7 +591,7 @@ namespace Dynein
             var targets = new object?[count];
             for (int i = 0; i < count; i++)
             {
-                targets[i] = GetInputRaw(i == 0 ? "target" : "target" + i);
+                targets[i] = GetInputRaw(i == 0 ? "target" : CallSupport.targetNames[i]);
                 if (targets[i] is not GraphObject && targets[i] is not GraphOperation)
                     WarnOnce($"Dynein: Join: target {i + 1} must be a graph instance or operation");
             }

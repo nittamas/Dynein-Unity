@@ -199,13 +199,13 @@
 <code>DyneinFlowRunner</code> で実行している場合は、コンポーネントが付いている GameObject を基準に処理します。
 <code>Destroy</code> は誤って自分自身を破棄しないよう、対象を明示する必要があります。</p>
 
-<h3>ベクトルや Quaternion を扱う</h3>
+<h3>ベクトル・Quaternion・Color を扱う</h3>
 
-<p>Unity 用の Flow Set では、ベクトルや Quaternion の値をポートや変数に直接入力できます。
-たとえば Vector3 は <code>{"x":1,"y":2,"z":3}</code> のように書き出されます。初期値を指定しない値型の変数は、各成分がゼロの状態から始まります。</p>
+<p>Unity 用の Flow Set では、ベクトル、Quaternion、Color の値をポートや変数に直接入力できます。Color はカラーピッカーで指定できます。
+たとえば Vector3 は <code>{"x":1,"y":2,"z":3}</code> のように、Color は <code>{"r":1,"g":0.5,"b":0,"a":1}</code> のように書き出されます。初期値を指定しない値型の変数は、各成分がゼロの状態から始まります。</p>
 
 <p>既存のベクトルの高さだけを変えるには、<code>Make</code> の <code>base</code> に元のベクトルをつなぎ、<code>y</code> に新しい値をつなぎます。
-<code>x</code> と <code>z</code> は元の値のままです。各メンバの値は <code>GetMember</code> で読み取れます。</p>
+<code>x</code> と <code>z</code> は元の値のままです。Color の透明度だけを変える場合も同様に <code>Make</code> の <code>base</code> に元の色をつなぎ、<code>a</code> を指定します。各メンバの値は <code>GetMember</code> で読み取れます。</p>
 
 <h3>接続時の型の自動判定</h3>
 

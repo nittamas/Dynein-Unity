@@ -25,12 +25,12 @@ namespace FourTempers
             shake = Mathf.Max(shake, shakeAmount);
         }
 
-        /// <summary>The material of everything made at run time. Without it, primitives keep their own.</summary>
+        /// <summary>The material of everything made at run time. Set by Game.</summary>
         public static Material material;
 
         public static void Paint(GameObject target, Color color)
         {
-            if (material != null) target.GetComponent<Renderer>().sharedMaterial = material;
+            target.GetComponent<Renderer>().sharedMaterial = material;
             target.AddComponent<Paint>().Set(color);
         }
 

@@ -184,7 +184,8 @@
   </thead>
   <tbody>
     <tr id="node-self"><td><code>Self</code></td><td>Data</td><td>Gets the GameObject running the graph and its Transform.</td><td><code>gameObject</code>, <code>transform</code></td></tr>
-    <tr id="node-getcomponent"><td><code>GetComponent</code></td><td>Data</td><td>Gets a component of the specified type from the target.</td><td><code>target</code>, <code>Type</code> → <code>out</code></td></tr>
+    <tr id="node-getcomponent"><td><code>GetComponent</code></td><td>Data</td><td>Gets a component of the specified type. Scope is Self (default), Children or Parent. Child and parent searches include the target itself; Include Inactive allows searching inactive objects. Returns null if no component is found.</td><td><code>target</code>, <code>Type</code>, <code>Scope</code>, <code>Include Inactive</code> → <code>out</code></td></tr>
+    <tr id="node-isvalid"><td><code>IsValid</code></td><td>Data</td><td>Returns true for a non-null value. Destroyed Unity objects also return false.</td><td><code>value</code> → bool</td></tr>
     <tr id="node-gettransform"><td><code>GetTransform</code></td><td>Data</td><td>Gets the target's Transform.</td><td><code>target</code> → <code>out</code></td></tr>
     <tr id="node-setactive"><td><code>SetActive</code></td><td>Flow</td><td>Sets a GameObject's active state. If <code>target</code> is omitted, uses the owner.</td><td><code>target</code>, <code>active</code></td></tr>
     <tr id="node-destroy"><td><code>Destroy</code></td><td>Flow</td><td>Destroys the specified Unity object. If a Component is specified, destroys only that component.</td><td><code>target</code> (required)</td></tr>
@@ -203,6 +204,7 @@
     <tr><th>Node</th><th>Kind</th><th>Purpose</th><th>Main settings / I/O</th></tr>
   </thead>
   <tbody>
+    <tr id="node-setparent"><td><code>SetParent</code></td><td>Flow</td><td>Changes the parent Transform. An omitted target uses the owner; an omitted or null parent detaches the target. worldPositionStays defaults to true. An unresolved target or non-null parent faults the flow.</td><td><code>target</code>, <code>parent</code>, <code>worldPositionStays</code></td></tr>
     <tr id="node-getposition"><td><code>GetPosition</code></td><td>Data</td><td>Gets the current position.</td><td><code>target</code>, <code>Space</code> → <code>out</code></td></tr>
     <tr id="node-setposition"><td><code>SetPosition</code></td><td>Flow</td><td>Moves the target to a specified position.</td><td><code>target</code>, <code>Space</code>, <code>position</code></td></tr>
     <tr id="node-getrotation"><td><code>GetRotation</code></td><td>Data</td><td>Gets the current rotation as both a Quaternion and Euler angles.</td><td><code>target</code>, <code>Space</code> → <code>rotation</code>, <code>euler</code></td></tr>
@@ -231,7 +233,9 @@
     <tr id="node-vectorlength"><td><code>VectorLength</code></td><td>Data</td><td>Returns the length of a vector.</td><td><code>value</code> → float</td></tr>
     <tr id="node-dot"><td><code>Dot</code></td><td>Data</td><td>Returns the dot product of two vectors.</td><td><code>a</code>, <code>b</code> → float</td></tr>
     <tr id="node-distance"><td><code>Distance</code></td><td>Data</td><td>Returns the distance between two points.</td><td><code>a</code>, <code>b</code> → float</td></tr>
-    <tr id="node-lerp"><td><code>Lerp</code></td><td>Data</td><td>Linearly interpolates between two values. Supports Float, Vector2 and Vector3. <code>t</code> is clamped to 0–1.</td><td><code>Type</code>, <code>a</code>, <code>b</code>, <code>t</code> → interpolated value</td></tr>
+    <tr id="node-lerp"><td><code>Lerp</code></td><td>Data</td><td>Linearly interpolates between two values. Supports Float, Vector2, Vector3 and Color. <code>t</code> is clamped to 0–1.</td><td><code>Type</code>, <code>a</code>, <code>b</code>, <code>t</code> → interpolated value</td></tr>
+    <tr id="node-movetowards"><td><code>MoveTowards</code></td><td>Data</td><td>Moves a value towards its target. Supports Float, Vector2 and Vector3. maxDelta specifies the maximum change per evaluation (negative values move away from the target). For time-based changes, supply speed multiplied by deltaTime.</td><td><code>Type</code>, <code>current</code>, <code>target</code>, <code>maxDelta</code> → <code>out</code></td></tr>
+    <tr id="node-slerp"><td><code>Slerp</code></td><td>Data</td><td>Spherically interpolates two Quaternions. <code>t</code> is clamped to 0–1.</td><td><code>a</code>, <code>b</code>, <code>t</code> → Quaternion</td></tr>
     <tr id="node-tovector2"><td><code>ToVector2</code></td><td>Data</td><td>Extracts x and y from a Vector3.</td><td><code>value</code> → Vector2</td></tr>
     <tr id="node-tovector3"><td><code>ToVector3</code></td><td>Data</td><td>Converts a Vector2 to a Vector3 with z = 0.</td><td><code>value</code> → Vector3</td></tr>
     <tr id="node-euler"><td><code>Euler</code></td><td>Data</td><td>Converts Euler angles (degrees) to a Quaternion.</td><td><code>x</code>, <code>y</code>, <code>z</code> → Quaternion</td></tr>

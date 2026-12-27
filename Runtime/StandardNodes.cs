@@ -196,11 +196,12 @@ namespace Dynein
 
         public override void Evaluate(GraphContext context)
         {
-            int count = GetInputCount("operands");
-            int accumulator = GetInputElement("operands", 0, 0);
+            var operands = GetInputs("operands");
+            int count = operands.Count;
+            int accumulator = operands.Get(0, 0);
             for (int i = 1; i < count; i++)
             {
-                accumulator = Fold(accumulator, GetInputElement("operands", i, 0));
+                accumulator = Fold(accumulator, operands.Get(i, 0));
             }
             SetOutput(0, accumulator);
         }
@@ -212,11 +213,12 @@ namespace Dynein
 
         public override void Evaluate(GraphContext context)
         {
-            int count = GetInputCount("operands");
-            float accumulator = GetInputElement("operands", 0, 0f);
+            var operands = GetInputs("operands");
+            int count = operands.Count;
+            float accumulator = operands.Get(0, 0f);
             for (int i = 1; i < count; i++)
             {
-                accumulator = Fold(accumulator, GetInputElement("operands", i, 0f));
+                accumulator = Fold(accumulator, operands.Get(i, 0f));
             }
             SetOutput(0, accumulator);
         }
@@ -415,11 +417,12 @@ namespace Dynein
     {
         public override void Evaluate(GraphContext context)
         {
-            int count = GetInputCount("operands");
+            var operands = GetInputs("operands");
+            int count = operands.Count;
             bool value = count > 0;
             for (int i = 0; i < count; i++)
             {
-                if (GetInputElement("operands", i, false)) continue;
+                if (operands.Get(i, false)) continue;
                 value = false;
                 break;
             }
@@ -441,10 +444,11 @@ namespace Dynein
         public override void Evaluate(GraphContext context)
         {
             bool value = false;
-            int count = GetInputCount("operands");
+            var operands = GetInputs("operands");
+            int count = operands.Count;
             for (int i = 0; i < count; i++)
             {
-                if (!GetInputElement("operands", i, false)) continue;
+                if (!operands.Get(i, false)) continue;
                 value = true;
                 break;
             }
@@ -471,12 +475,13 @@ namespace Dynein
 
         public override void Evaluate(GraphContext context)
         {
-            int count = GetInputCount("operands");
+            var operands = GetInputs("operands");
+            int count = operands.Count;
             bool value = true;
-            int previous = GetInputElement("operands", 0, 0);
+            int previous = operands.Get(0, 0);
             for (int i = 1; i < count; i++)
             {
-                int current = GetInputElement("operands", i, 0);
+                int current = operands.Get(i, 0);
                 if (!Pair(previous, current))
                 {
                     value = false;
@@ -494,12 +499,13 @@ namespace Dynein
 
         public override void Evaluate(GraphContext context)
         {
-            int count = GetInputCount("operands");
+            var operands = GetInputs("operands");
+            int count = operands.Count;
             bool value = true;
-            float previous = GetInputElement("operands", 0, 0f);
+            float previous = operands.Get(0, 0f);
             for (int i = 1; i < count; i++)
             {
-                float current = GetInputElement("operands", i, 0f);
+                float current = operands.Get(i, 0f);
                 if (!Pair(previous, current))
                 {
                     value = false;
@@ -584,12 +590,13 @@ namespace Dynein
     {
         public override void Evaluate(GraphContext context)
         {
-            int count = GetInputCount("operands");
+            var operands = GetInputs("operands");
+            int count = operands.Count;
             bool value = true;
-            bool previous = GetInputElement("operands", 0, false);
+            bool previous = operands.Get(0, false);
             for (int i = 1; i < count; i++)
             {
-                bool current = GetInputElement("operands", i, false);
+                bool current = operands.Get(i, false);
                 if (previous != current)
                 {
                     value = false;
@@ -614,12 +621,13 @@ namespace Dynein
     {
         public override void Evaluate(GraphContext context)
         {
-            int count = GetInputCount("operands");
+            var operands = GetInputs("operands");
+            int count = operands.Count;
             bool value = true;
-            object? previous = GetInputElement<object?>("operands", 0, null);
+            object? previous = operands.Get<object?>(0, null);
             for (int i = 1; i < count; i++)
             {
-                object? current = GetInputElement<object?>("operands", i, null);
+                object? current = operands.Get<object?>(i, null);
                 if (!Equals(previous, current))
                 {
                     value = false;
@@ -636,12 +644,13 @@ namespace Dynein
     {
         public override void Evaluate(GraphContext context)
         {
-            int count = GetInputCount("operands");
+            var operands = GetInputs("operands");
+            int count = operands.Count;
             bool value = true;
-            string previous = GetInputElement("operands", 0, "");
+            string previous = operands.Get(0, "");
             for (int i = 1; i < count; i++)
             {
-                string current = GetInputElement("operands", i, "");
+                string current = operands.Get(i, "");
                 if (!string.Equals(previous, current, StringComparison.Ordinal))
                 {
                     value = false;

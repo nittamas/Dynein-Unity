@@ -113,17 +113,30 @@ namespace Dynein.Unity
     }
 
     /// <summary>
+    /// <para>Component lookup scope; Children and Parent include the target itself.</para>
+    /// <para>コンポーネントの検索範囲。Children / Parent は対象自身も含む。</para>
+    /// </summary>
+    public enum ComponentSearchScope
+    {
+        Self,
+        Children,
+        Parent,
+    }
+
+    /// <summary>
     /// <para>
-    /// Gets a component by type name; uses owner for an unconnected target and returns null if not found.
+    /// Gets a component by type name in the selected scope; falls back to owner when target cannot be resolved.
     /// </para>
     /// <para>
-    /// コンポーネントを型名で取得する(target 未接続は owner)。見つからなければ null
+    /// 指定範囲からコンポーネントを型名で取得する(対象を解決できなければ owner)。見つからなければ null
     /// </para>
     /// </summary>
     [GraphNodeType("GetComponent")]
     public sealed class GetComponentNode : GraphDataNode
     {
         public string type = "";
+        public ComponentSearchScope scope;
+        public bool includeInactive;
 
         public override void Evaluate(GraphContext context)
         {
@@ -135,7 +148,26 @@ namespace Dynein.Unity
                 return;
             }
             var target = UnityNodeUtility.GameObjectOf(GetInputRaw("target")) ?? UnityNodeUtility.GameObjectOf(context.owner);
-            SetOutput(0, target ? target!.GetComponent(componentType) : null);
+            SetOutput(0, target == null ? null : scope switch
+            {
+                ComponentSearchScope.Children => target.GetComponentInChildren(componentType, includeInactive),
+                ComponentSearchScope.Parent => target.GetComponentInParent(componentType, includeInactive),
+                _ => target.GetComponent(componentType),
+            });
+        }
+    }
+
+    /// <summary>
+    /// <para>Tests whether a value is non-null, including Unity's destroyed-object null semantics.</para>
+    /// <para>値の存在を確認する。Unity の破棄済みオブジェクトも無効とする。</para>
+    /// </summary>
+    [GraphNodeType("IsValid")]
+    public sealed class IsValidNode : GraphDataNode
+    {
+        public override void Evaluate(GraphContext context)
+        {
+            var value = GetInputRaw("value");
+            SetOutput(0, value is UnityEngine.Object obj ? obj != null : value != null);
         }
     }
 
@@ -284,6 +316,29 @@ namespace Dynein.Unity
     // target 未接続は owner(自分)。GameObject / Component どちらを繋いでも Transform へ解決される。
     // local パラメータ(エディタの Space オプション)でローカル/ワールドを切り替える。
     // ============================================================
+
+    /// <summary>
+    /// <para>Changes the target's parent. An absent target uses owner; a null parent detaches it.</para>
+    /// <para>親 Transform を変更する。target 未接続は owner、parent が null なら親から切り離す。</para>
+    /// </summary>
+    [GraphNodeType("SetParent")]
+    public sealed class SetParentNode : GraphNode
+    {
+        public override UniTask<int> ExecuteAsync(GraphContext context, CancellationToken cancel)
+        {
+            var target = UnityNodeUtility.TransformOf(HasInput("target") ? GetInputRaw("target") : context.owner);
+            if (target == null)
+                throw new InvalidOperationException("Dynein: SetParent: Cannot resolve target Transform");
+
+            var rawParent = GetInputRaw("parent");
+            var parent = UnityNodeUtility.TransformOf(rawParent);
+            if (rawParent != null && parent == null)
+                throw new InvalidOperationException("Dynein: SetParent: Cannot resolve parent Transform");
+
+            target.SetParent(parent, GetInput("worldPositionStays", true));
+            return UniTask.FromResult(0);
+        }
+    }
 
     public abstract class TransformFlowNodeBase : GraphNode
     {
@@ -508,11 +563,12 @@ namespace Dynein.Unity
 
         public override void Evaluate(GraphContext context)
         {
-            int count = GetInputCount("operands");
-            var accumulator = GetInputElement("operands", 0, Vector2.zero);
+            var operands = GetInputs("operands");
+            int count = operands.Count;
+            var accumulator = operands.Get(0, Vector2.zero);
             for (int i = 1; i < count; i++)
             {
-                accumulator = Fold(accumulator, GetInputElement("operands", i, Vector2.zero));
+                accumulator = Fold(accumulator, operands.Get(i, Vector2.zero));
             }
             SetOutput(0, accumulator);
         }
@@ -524,11 +580,12 @@ namespace Dynein.Unity
 
         public override void Evaluate(GraphContext context)
         {
-            int count = GetInputCount("operands");
-            var accumulator = GetInputElement("operands", 0, Vector3.zero);
+            var operands = GetInputs("operands");
+            int count = operands.Count;
+            var accumulator = operands.Get(0, Vector3.zero);
             for (int i = 1; i < count; i++)
             {
-                accumulator = Fold(accumulator, GetInputElement("operands", i, Vector3.zero));
+                accumulator = Fold(accumulator, operands.Get(i, Vector3.zero));
             }
             SetOutput(0, accumulator);
         }
@@ -695,6 +752,45 @@ namespace Dynein.Unity
     {
         public override void Evaluate(GraphContext context)
             => SetOutput(0, Vector3.Lerp(GetInput("a", Vector3.zero), GetInput("b", Vector3.zero), GetInput("t", 0f)));
+    }
+
+    [GraphNodeType("LerpColor")]
+    public sealed class LerpColorNode : GraphDataNode
+    {
+        public override void Evaluate(GraphContext context)
+            => SetOutput(0, Color.Lerp(GetInput("a", Color.white), GetInput("b", Color.white), GetInput("t", 0f)));
+    }
+
+    [GraphNodeType("MoveTowardsFloat")]
+    public sealed class MoveTowardsFloatNode : GraphDataNode
+    {
+        public override void Evaluate(GraphContext context)
+            => SetOutput(0, Mathf.MoveTowards(GetInput("current", 0f), GetInput("target", 0f), GetInput("maxDelta", 0f)));
+    }
+
+    [GraphNodeType("MoveTowardsVector2")]
+    public sealed class MoveTowardsVector2Node : GraphDataNode
+    {
+        public override void Evaluate(GraphContext context)
+            => SetOutput(0, Vector2.MoveTowards(GetInput("current", Vector2.zero), GetInput("target", Vector2.zero), GetInput("maxDelta", 0f)));
+    }
+
+    [GraphNodeType("MoveTowardsVector3")]
+    public sealed class MoveTowardsVector3Node : GraphDataNode
+    {
+        public override void Evaluate(GraphContext context)
+            => SetOutput(0, Vector3.MoveTowards(GetInput("current", Vector3.zero), GetInput("target", Vector3.zero), GetInput("maxDelta", 0f)));
+    }
+
+    /// <summary>
+    /// <para>Spherically interpolates two rotations with t clamped to 0–1.</para>
+    /// <para>2つの回転を球面線形補間する。t は 0〜1 にクランプ。</para>
+    /// </summary>
+    [GraphNodeType("Slerp")]
+    public sealed class SlerpNode : GraphDataNode
+    {
+        public override void Evaluate(GraphContext context)
+            => SetOutput(0, Quaternion.Slerp(GetInput("a", Quaternion.identity), GetInput("b", Quaternion.identity), GetInput("t", 0f)));
     }
 
     // 型変換ノード(GraphTypeSystem の登録変換と1:1)

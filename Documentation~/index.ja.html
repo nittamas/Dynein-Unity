@@ -48,20 +48,9 @@
 <p><strong>実際に動くプログラムそのものを、仕様書のように読めたらどうだろう。</strong><br>
 Dynein は、そんなノードグラフを目指して作られました。</p>
 
-<div class="note">
-  <span class="label">たとえば、敵の攻撃をどう書きますか？</span>
-  <p>敵は剣を構え、1秒待ってから斬りかかります。<br>
-  ただし、攻撃が終わる前にプレイヤーの攻撃が当たると、動作を中断してひるみます。</p>
-</div>
-
-<!-- 撮影 1：攻撃動作とヒット検知を受け取る Race と、通常・被弾の両方の分岐先を同じ画面に収めます。
 <figure>
-  <img src="race-attack.png" alt="攻撃動作とヒット検知を Race で並行して実行し、次の行動とひるみ動作に分岐するグラフ">
-  <figcaption>攻撃中に何が起きると、どの動作に切り替わるかを読み取れます。</figcaption>
+  <img src="hit-watch.png" width="1155" height="441" alt="Race の Target 1 に hitWatch、Target 2 に temper を接続し、Finished 1 から If を経て KnockOut または Stagger に進むグラフ">
 </figure>
--->
-
-<p>この例では、ゲームに合わせて用意した「攻撃動作」と「ヒット検知」の二つのグラフを、<a href="#race">Race</a> で同時に動かします。</p>
 
 <h2 id="features">2. 特徴</h2>
 
@@ -109,7 +98,7 @@ Dynein は、そんなノードグラフを目指して作られました。</p>
     <path class="axis" d="M683 201 L690 206 L683 211"/>
     <text class="mute" x="20" y="211">時間</text>
   </svg>
-  <figcaption>Race の動きです。攻撃動作のほうが先に終わった場合は、そのまま次の行動へ進みます。</figcaption>
+  <figcaption>敵の攻撃中に被弾した例です。攻撃動作が先に終わった場合は、ひるまずに次の行動へ進みます。</figcaption>
 </figure>
 
 <p>パリィされたときにも攻撃を中断したい場合は、同じ <code>Race</code> に「パリィ検知」とその分岐先をつなぐだけで、「攻撃動作」の中身はそのまま使えます。
@@ -153,27 +142,23 @@ Dynein は、そんなノードグラフを目指して作られました。</p>
   <li><code>Wait</code> の <code>seconds</code> に <code>3</code> を入力します。<code>SetActive</code> の <code>active</code> はチェックを外し、<code>target</code> は未接続のままにします。これで、グラフを実行する GameObject 自身が非アクティブになります。</li>
 </ol>
 
-<!-- 撮影 2：再生中の Cube を選択し、Wait が強調されている間に、3ノードと各入力値を撮影します。
 <figure>
-  <img src="hide-cube.png" alt="Start、Wait、SetActive の順につなぎ、seconds を 3、active をオフにしたグラフ">
-  <figcaption>3秒の待ち時間には Wait が強調表示されます。</figcaption>
+  <img src="start-flow.png" width="784" height="223" alt="Start、Wait、SetActive の順につなぎ、seconds を 3、active をオフにしたグラフ">
+  <figcaption>黄色の線を左からたどると、3秒待ってから Cube を非アクティブにする流れが分かります。</figcaption>
 </figure>
--->
 
 <h3>Cube に設定する</h3>
 
 <ol>
   <li>グラフを保存します。編集用の <code>HideCube.unityflowgraph</code> と同じフォルダに、実行用の <code>HideCube.flow</code> が生成されます。</li>
   <li>シーンに Cube を作り、カメラに映る位置に置きます。Cube に <code>DyneinFlowRunner</code> コンポーネントを追加します。</li>
-  <li>Inspector の <code>Graphs</code> に要素を一つ追加し、<code>Graph</code> に<strong>実行用の <code>HideCube.flow</code></strong> を指定します。<code>Timing</code> は既定の <code>OnEnable</code> のままにします。</li>
+  <li>Inspector の <code>Graphs</code> に要素を一つ追加し、<code>Graph</code> に<strong>実行用の <code>HideCube.flow</code></strong> を指定します。「タイミング」（<code>Timing</code>）は既定の <code>On Enable</code> のままにします。</li>
 </ol>
 
-<!-- 撮影 3：Project の編集用・実行用のアセットと、Inspector の Graphs を展開した状態を並べます。
 <figure>
-  <img src="hide-cube-runner.png" alt="Cube の DyneinFlowRunner に HideCube.flow を割り当て、Timing に OnEnable を指定した状態">
-  <figcaption>同じ名前のアセットのうち、コンポーネントに指定するのは実行用の .flow です。</figcaption>
+  <img src="start-inspector.png" width="814" height="678" alt="Cube の Dynein Flow Runner に HideCube（Graph Runtime Asset）を割り当て、タイミングを On Enable にした状態">
+  <figcaption>図の左下に並ぶ二つの <code>HideCube</code> のうち、左が実行用、白い紙のアイコンが付いた右が編集用です。実行用を指定すると、Inspector に <code>HideCube (Graph Runtime Asset)</code> と表示されます。</figcaption>
 </figure>
--->
 
 <h3>動きを確かめる</h3>
 

@@ -5,7 +5,6 @@ using System.Threading;
 using Cysharp.Threading.Tasks;
 using Dynein;
 using UnityEngine;
-using UnityEngine.Rendering;
 
 namespace FourTempers
 {
@@ -28,8 +27,8 @@ namespace FourTempers
         [SerializeField] Fighter playerPrefab;
         [SerializeField] int maxHealth = 4;
         [SerializeField] Enemy[] enemyPrefabs;
-        [Tooltip("Materials of all shapes, by render pipeline. A build contains them only because they are referenced here.")]
-        [SerializeField] Material urpMaterial, builtInMaterial;
+        [Tooltip("Material of everything made at run time. A build contains it only because it is referenced here.")]
+        [SerializeField] Material material;
         [Tooltip("Enemies of each stage, as indices into Enemy Prefabs")]
         [SerializeField] string[] stages = { "0", "01", "12", "23", "0123" };
 
@@ -53,7 +52,7 @@ namespace FourTempers
             // Statics survive from the last play when the domain is not reloaded.
             Toy.freezeUntil = Toy.shake = 0f;
             cameraPosition = Camera.main.transform.position;
-            Toy.material = GraphicsSettings.currentRenderPipeline != null ? urpMaterial : builtInMaterial;
+            Toy.material = material;
             Arena.Build();
             PlayStages().Forget();
         }

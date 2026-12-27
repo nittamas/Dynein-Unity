@@ -41,6 +41,7 @@ namespace Dynein
         {
             try { execution.Finish(await RunAsync(execution)); }
             catch (Exception e) { execution.Fail(e); }
+            finally { execution.ReleaseCancellation(); }
         }
 
         static async UniTask<GraphResult> RunAsync(GraphExecution execution)

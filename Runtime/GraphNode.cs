@@ -50,18 +50,43 @@ namespace Dynein
         /// <summary>Reads one element of a variadic input, with the supplied fallback.</summary>
         [return: NotNullIfNotNull(nameof(defaultValue))]
         protected T? GetInputElement<T>(string name, int index, T? defaultValue = default)
+            => GetInputs(name).Get(index, defaultValue);
+
+        /// <summary>Looks up a variadic input once. Each Get still evaluates its source on demand.</summary>
+        protected InputElements GetInputs(string name) => new(this, inputs.GetArray(name));
+
+        /// <summary>Read-only view of a variadic input for this node instance.</summary>
+        protected readonly struct InputElements
         {
-            var array = inputs.GetArray(name);
-            if (array == null || index < 0 || index >= array.Length) return defaultValue;
-            return ConvertResolved(array[index].Resolve(instance), defaultValue);
+            readonly GraphNodeCore node;
+            readonly InputSource[]? sources;
+
+            internal InputElements(GraphNodeCore node, InputSource[]? sources)
+            {
+                this.node = node;
+                this.sources = sources;
+            }
+
+            public int Count => sources?.Length ?? 0;
+
+            [return: NotNullIfNotNull(nameof(defaultValue))]
+            public T? Get<T>(int index, T? defaultValue = default)
+            {
+                if (sources == null || index < 0 || index >= sources.Length) return defaultValue;
+                return node.ConvertResolved(sources[index].Resolve(node.instance), defaultValue);
+            }
         }
 
         /// <summary>Writes the value of an output port for downstream nodes.</summary>
         protected void SetOutput(int port, object? value)
         {
-            outputs ??= new object?[2];
-            if (port >= outputs.Length) Array.Resize(ref outputs, port + 1);
-            outputs[port] = value;
+            if (port == 0)
+            {
+                firstOutput = value;
+                return;
+            }
+            if (outputs == null || port > outputs.Length) Array.Resize(ref outputs, port);
+            outputs[port - 1] = value;
         }
 
         T ConvertResolved<T>(object? raw, T defaultValue)
@@ -72,7 +97,8 @@ namespace Dynein
         }
 
         internal object? GetOutputValue(int port)
-            => outputs != null && port >= 0 && port < outputs.Length ? outputs[port] : null;
+            => port == 0 ? firstOutput
+                : outputs != null && port > 0 && port <= outputs.Length ? outputs[port - 1] : null;
 
         /// <summary>Logs a warning at most once per node instance.</summary>
         protected void WarnOnce(string message)
@@ -87,6 +113,7 @@ namespace Dynein
 
         internal GraphInstance instance = default!;
         internal CompiledInputs inputs = CompiledInputs.empty;
+        object? firstOutput;
         object?[]? outputs;
         bool warned;
     }

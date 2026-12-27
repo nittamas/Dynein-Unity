@@ -38,8 +38,8 @@ msgstr "Dynein: GetComponent: コンポーネント型 \"{0}\" を解決でき�
 msgid "Dynein: GetComponent: Type is not specified ({0})"
 msgstr "Dynein: GetComponent: Type が未指定です ({0})"
 
-msgid "Dynein: Lerp: Type is unresolved. Connect float/Vector2/Vector3 to a / b or specify Type. Exporting as Float ({0})"
-msgstr "Dynein: Lerp: Type が未確定です(a / b に float/Vector2/Vector3 を接続するか Type を指定。Float として出力します) ({0})"
+msgid "Dynein: Lerp: Type is unresolved. Connect float/Vector2/Vector3/Color to a / b or specify Type. Exporting as Float ({0})"
+msgstr "Dynein: Lerp: Type が未確定です(a / b に float/Vector2/Vector3/Color を接続するか Type を指定。Float として出力します) ({0})"
 
 msgid "Dynein: Random: Type is unresolved. Connect int / float or specify Type. Exporting as Int ({0})"
 msgstr "Dynein: Random: Type が未確定です(int / float を接続するか Type を指定。Int として出力します) ({0})"
@@ -52,3 +52,6 @@ msgstr "コンポーネント型を選択"
 
 msgid "Unity Flow Graph"
 msgstr "Unity フローグラフ"
+
+msgid "Dynein: MoveTowards: Type is unresolved. Connect float/Vector2/Vector3 to current / target or specify Type. Exporting as Float ({0})"
+msgstr "Dynein: MoveTowards: Type が未確定です(current / target に float/Vector2/Vector3 を接続するか Type を指定。Float として出力します) ({0})"

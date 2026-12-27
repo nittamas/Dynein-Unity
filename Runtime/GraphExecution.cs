@@ -45,10 +45,14 @@ namespace Dynein
             this.definition = definition;
             this.context = context;
             this.parent = parent;
-            // Spawn した子にホストのキャンセルを伝えるため、親の実行終了時にはリンクを破棄しない。
             cancellation = cancel.CanBeCanceled
                 ? CancellationTokenSource.CreateLinkedTokenSource(cancel)
                 : new CancellationTokenSource();
+            if (parent != null && parent.isRunning && cancel == parent.token)
+            {
+                cancellationParent = parent;
+                parent.RetainCancellation();
+            }
         }
 
         public GraphStatus status { get; internal set; } = GraphStatus.Running;
@@ -105,6 +109,22 @@ namespace Dynein
         public void Stop()
         {
             if (isRunning) cancellation.Cancel();
+        }
+
+        // A completed Call can still have live Spawn descendants. Keep only the cancellation
+        // chain alive until the last user finishes, independently of graph completion.
+        readonly GraphExecution? cancellationParent;
+        int cancellationUsers = 1;
+
+        internal void RetainCancellation() => Interlocked.Increment(ref cancellationUsers);
+
+        internal void ReleaseCancellation()
+        {
+            for (GraphExecution? current = this; current != null; current = current.cancellationParent)
+            {
+                if (Interlocked.Decrement(ref current.cancellationUsers) != 0) break;
+                current.cancellation.Dispose();
+            }
         }
 
         readonly CancellationTokenSource cancellation;

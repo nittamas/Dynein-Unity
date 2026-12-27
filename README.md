@@ -11,6 +11,10 @@ AI can now write code, but it is still up to people to decide what a program sho
 What if the program itself could be read like a specification?
 Dynein was created with that kind of node graph in mind.
 
+<img src="Documentation~/hit-watch.png" alt="Race runs an enemy's behaviour and watches for hits at the same time" width="80%">
+
+A hit interrupts the enemy's current action. If the enemy has any health left, it staggers. Otherwise, it falls.
+
 ## Features
 
 ### Tailored to the task
@@ -63,23 +67,29 @@ Add the following two entries to the existing `dependencies` in `Packages/manife
 
 ## Samples
 
-Install Dynein first. Then select it in **Window > Package Manager**, open the **Samples** tab and press **Import** next to a sample. Unity copies it to `Assets/Samples/Dynein/` in your project.
+For **Four Tempers**, use a Unity project configured for the Universal Render Pipeline (URP).
+
+After installing Dynein, select it in **Window > Package Manager**, open the **Samples** tab and click **Import** next to the sample you want to try. Unity copies it to `Assets/Samples/Dynein/` in your project.
 
 ### Four Tempers
 
-![A chef slams a frying pan on the floor and sends an enemy flying](Documentation~/four-tempers.png)
+<img src="Documentation~/four-tempers.png" alt="A chef sends an enemy flying with a frying pan" width="60%">
 
-A small action game. Four enemies share one graph, and only the "temper" plugged into it differs. It shows Race, subgraphs and custom nodes at work. See its [README](Samples~/FourTempers/README.md) for how to play and which graphs to read first.
+In this small action game, four enemies share the `EnemyTurn` graph. Each has a different "temper" graph plugged into it. The graph at the top of this page is a simplified version of `EnemyTurn`. In the game, picking up or breaking a frying pan also interrupts the enemies.
 
-After importing it, open `FourTempers.unity` and press Play. It runs in the Universal and the Built-in Render Pipeline.
+The sample shows how to use Race, subgraphs and custom nodes. See its [README](Samples~/FourTempers/README.md) for how to play and which graphs to read first.
+
+After importing the sample, open `FourTempers.unity` and press Play.
 
 ### Basic
 
 A hand-written `.flow` with variables, arithmetic and branching.
 
+Add `DyneinFlowRunner` to a GameObject, add an entry to **Graphs** and assign `Sample.flow` to **Graph**. Press Play. After one second, the Console should show `Dynein: count > threshold`.
+
 ## Documentation
 
-Detailed documentation is available in `Documentation~/`.
+To read the documentation locally, open [index.html](Documentation~/index.html) in a browser.
 
 - **[Getting Started](Documentation~/index.html)** ([日本語](Documentation~/index.ja.html))
   — what Dynein is, its features, and a quick start

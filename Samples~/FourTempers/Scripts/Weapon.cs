@@ -64,7 +64,7 @@ namespace FourTempers
             },
             new() // Hammer
             {
-                reach = 2.6f, angle = 360f,
+                reach = 3.5f, angle = 360f, power = 20f,
                 rest = new(-50, 40, 0), raised = new(-140, 0, 0), swung = new(25, 0, 0),
                 Build = hand =>
                 {

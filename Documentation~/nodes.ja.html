@@ -184,7 +184,8 @@
   </thead>
   <tbody>
     <tr id="node-self"><td><code>Self</code></td><td>データ</td><td>グラフを実行している GameObject と、その Transform を取得します。</td><td><code>gameObject</code>、<code>transform</code></td></tr>
-    <tr id="node-getcomponent"><td><code>GetComponent</code></td><td>データ</td><td>対象から指定した型のコンポーネントを取得します。</td><td><code>target</code>、<code>Type</code> → <code>out</code></td></tr>
+    <tr id="node-getcomponent"><td><code>GetComponent</code></td><td>データ</td><td>指定した型のコンポーネントを取得します。Scope は Self（既定）、Children、Parent。子・親の検索には対象自身も含まれ、Include Inactive で非アクティブも検索できます。見つからなければ null です。</td><td><code>target</code>、<code>Type</code>、<code>Scope</code>、<code>Include Inactive</code> → <code>out</code></td></tr>
+    <tr id="node-isvalid"><td><code>IsValid</code></td><td>データ</td><td>値が null でなければ true。破棄済みの Unity オブジェクトも false になります。</td><td><code>value</code> → bool</td></tr>
     <tr id="node-gettransform"><td><code>GetTransform</code></td><td>データ</td><td>対象の Transform を取得します。</td><td><code>target</code> → <code>out</code></td></tr>
     <tr id="node-setactive"><td><code>SetActive</code></td><td>フロー</td><td>GameObject のアクティブ状態を切り替えます。<code>target</code> を省略すると自分自身が対象です。</td><td><code>target</code>、<code>active</code></td></tr>
     <tr id="node-destroy"><td><code>Destroy</code></td><td>フロー</td><td>指定した Unity オブジェクトを破棄します。Component を指定した場合はそのコンポーネントだけを破棄します。</td><td><code>target</code>（必須）</td></tr>
@@ -203,6 +204,7 @@
     <tr><th>ノード</th><th>種別</th><th>用途</th><th>主な設定・入出力</th></tr>
   </thead>
   <tbody>
+    <tr id="node-setparent"><td><code>SetParent</code></td><td>フロー</td><td>親 Transform を変更します。target 未接続時は自分、parent 未接続または null で親から切り離します。worldPositionStays は既定で true です。対象や null 以外の親を解決できない場合は実行エラーになります。</td><td><code>target</code>、<code>parent</code>、<code>worldPositionStays</code></td></tr>
     <tr id="node-getposition"><td><code>GetPosition</code></td><td>データ</td><td>現在の位置を取得します。</td><td><code>target</code>、<code>Space</code> → <code>out</code></td></tr>
     <tr id="node-setposition"><td><code>SetPosition</code></td><td>フロー</td><td>指定した位置に移動します。</td><td><code>target</code>、<code>Space</code>、<code>position</code></td></tr>
     <tr id="node-getrotation"><td><code>GetRotation</code></td><td>データ</td><td>現在の回転を Quaternion とオイラー角で取得します。</td><td><code>target</code>、<code>Space</code> → <code>rotation</code>、<code>euler</code></td></tr>
@@ -231,7 +233,9 @@
     <tr id="node-vectorlength"><td><code>VectorLength</code></td><td>データ</td><td>ベクトルの長さを求めます。</td><td><code>value</code> → float</td></tr>
     <tr id="node-dot"><td><code>Dot</code></td><td>データ</td><td>2つのベクトルの内積を求めます。</td><td><code>a</code>、<code>b</code> → float</td></tr>
     <tr id="node-distance"><td><code>Distance</code></td><td>データ</td><td>2点間の距離を求めます。</td><td><code>a</code>、<code>b</code> → float</td></tr>
-    <tr id="node-lerp"><td><code>Lerp</code></td><td>データ</td><td>2つの値を線形補間します。Float / Vector2 / Vector3 に対応します。<code>t</code> は0〜1の範囲に収められます。</td><td><code>Type</code>、<code>a</code>、<code>b</code>、<code>t</code> → 補間値</td></tr>
+    <tr id="node-lerp"><td><code>Lerp</code></td><td>データ</td><td>2つの値を線形補間します。Float / Vector2 / Vector3 / Color に対応します。<code>t</code> は0〜1の範囲に収められます。</td><td><code>Type</code>、<code>a</code>、<code>b</code>、<code>t</code> → 補間値</td></tr>
+    <tr id="node-movetowards"><td><code>MoveTowards</code></td><td>データ</td><td>現在値を目標値に近づけます。Float / Vector2 / Vector3 に対応し、1回の評価での変化量を maxDelta で指定します（負なら目標から遠ざかります）。時間に応じて変化させる場合は速度に deltaTime を掛けて指定します。</td><td><code>Type</code>、<code>current</code>、<code>target</code>、<code>maxDelta</code> → <code>out</code></td></tr>
+    <tr id="node-slerp"><td><code>Slerp</code></td><td>データ</td><td>2つの Quaternion を球面線形補間します。<code>t</code> は0〜1の範囲に収められます。</td><td><code>a</code>、<code>b</code>、<code>t</code> → Quaternion</td></tr>
     <tr id="node-tovector2"><td><code>ToVector2</code></td><td>データ</td><td>Vector3 から x と y を取り出します。</td><td><code>value</code> → Vector2</td></tr>
     <tr id="node-tovector3"><td><code>ToVector3</code></td><td>データ</td><td>Vector2 を z = 0 の Vector3 に変換します。</td><td><code>value</code> → Vector3</td></tr>
     <tr id="node-euler"><td><code>Euler</code></td><td>データ</td><td>オイラー角（度）を Quaternion に変換します。</td><td><code>x</code>、<code>y</code>、<code>z</code> → Quaternion</td></tr>

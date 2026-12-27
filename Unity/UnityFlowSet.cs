@@ -26,6 +26,7 @@ namespace Dynein.Unity
             t.RegisterType<Vector2>("vector2");
             t.RegisterType<Vector3>("vector3");
             t.RegisterType<Quaternion>("quaternion");
+            t.RegisterType<Color>("color");
             t.RegisterType<GameObject>("gameobject");
             t.RegisterType<Transform>("transform");
             t.RegisterType<Component>("component");
@@ -34,6 +35,7 @@ namespace Dynein.Unity
             t.RegisterLiteral<Vector2>();
             t.RegisterLiteral<Vector3>();
             t.RegisterLiteral<Quaternion>();
+            t.RegisterLiteral<Color>();
 
             // Vector2 ↔ Vector3(Unity の暗黙変換と同じ。3→2 は z を捨てる)
             t.RegisterConversion<Vector2, Vector3>(v => v);
@@ -43,6 +45,7 @@ namespace Dynein.Unity
             t.RegisterConversion<Vector2, string>(v => v.ToString());
             t.RegisterConversion<Vector3, string>(v => v.ToString());
             t.RegisterConversion<Quaternion, string>(v => v.ToString());
+            t.RegisterConversion<Color, string>(v => v.ToString());
             t.RegisterConversion<GameObject, string>(v => v ? v.name : "(destroyed)");
         }
 

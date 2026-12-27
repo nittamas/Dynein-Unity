@@ -24,27 +24,13 @@ namespace FourTempers
             Apply();
         }
 
-        void OnEnable()
-        {
-            var renderer = GetComponent<Renderer>();
-            // A prefab made for another render pipeline has lost its material: use the one of this pipeline.
-            if (renderer.sharedMaterial == null) renderer.sharedMaterial = Toy.material;
-            if (renderer.sharedMaterial == null)
-            {
-                var primitive = GameObject.CreatePrimitive(PrimitiveType.Quad);
-                renderer.sharedMaterial = primitive.GetComponent<Renderer>().sharedMaterial;
-                DestroyImmediate(primitive);
-            }
-            Apply();
-        }
-
+        void OnEnable() => Apply();
         void OnValidate() => Apply();
 
         void Apply()
         {
             var properties = new MaterialPropertyBlock();
-            properties.SetColor("_BaseColor", color); // URP and HDRP
-            properties.SetColor("_Color", color); // Built-in Render Pipeline
+            properties.SetColor("_BaseColor", color);
             GetComponent<Renderer>().SetPropertyBlock(properties);
         }
     }

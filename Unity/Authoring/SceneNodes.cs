@@ -48,11 +48,11 @@ namespace Dynein.Unity.Authoring
 
     /// <summary>
     /// <para>
-    /// Gets a component by type name, using owner for an unconnected target and returning null if not
+    /// Gets a component by type name in the selected scope, falling back to owner when target cannot be resolved; returns null if not
     /// found. The Type picker stores the fully qualified name; a resolved type is used for the output port.
     /// </para>
     /// <para>
-    /// コンポーネントを型名で取得(target 未接続は自分)。見つからなければ null。 Type 行の ▼ で、プロジェクト内のコンポーネント型を検索して選べる(完全名で入る)。 型を解決できれば
+    /// 指定範囲からコンポーネントを型名で取得(対象を解決できなければ自分)。見つからなければ null。 Type 行の ▼ で、プロジェクト内のコンポーネント型を検索して選べる(完全名で入る)。 型を解決できれば
     /// out をその型にする(後段の GetMember / SetMember がメンバ候補を出せる)
     /// </para>
     /// </summary>
@@ -65,6 +65,8 @@ namespace Dynein.Unity.Authoring
         protected override void OnDefineOptions(IOptionDefinitionContext context)
         {
             context.AddOption<string>("type").WithDisplayName("Type").Build();
+            context.AddOption<ComponentSearchScope>("scope").WithDisplayName("Scope").WithDefaultValue(ComponentSearchScope.Self).Build();
+            context.AddOption<bool>("includeInactive").WithDisplayName("Include Inactive").WithDefaultValue(false).Build();
         }
 
         protected override void OnDefinePorts(IPortDefinitionContext context)
@@ -86,6 +88,8 @@ namespace Dynein.Unity.Authoring
         public override void ExportParams(Dictionary<string, object?> parameters)
         {
             parameters["type"] = GetOption("type", "");
+            parameters["scope"] = GetOption("scope", ComponentSearchScope.Self).ToString();
+            parameters["includeInactive"] = GetOption("includeInactive", false);
         }
 
         public override void ValidateOnExport(GraphTypeSystem types, string assetPath)
@@ -95,6 +99,23 @@ namespace Dynein.Unity.Authoring
                 Debug.LogWarning(EditorL10n.Tr("Dynein: GetComponent: Type is not specified ({0})", assetPath));
             else if (UnityComponentType.Resolve(name) == null)
                 Debug.LogWarning(EditorL10n.Tr("Dynein: GetComponent: Cannot resolve component type \"{0}\" (class name or fully qualified name) ({1})", name, assetPath));
+        }
+    }
+
+    /// <summary>
+    /// <para>Tests whether a value exists, including Unity's destroyed-object null semantics.</para>
+    /// <para>値の存在確認。Unity の破棄済みオブジェクトも無効とする。</para>
+    /// </summary>
+    [Serializable]
+    [Node("Unity")]
+    public class IsValid : FlowNodeBase
+    {
+        public override string runtimeType => "IsValid";
+
+        protected override void OnDefinePorts(IPortDefinitionContext context)
+        {
+            context.AddInputPort<object>("value").Build();
+            context.AddOutputPort<bool>("out").Build();
         }
     }
 
@@ -202,6 +223,26 @@ namespace Dynein.Unity.Authoring
     // ============================================================
     // Transform(Space オプションでワールド/ローカルを切り替え。既定は World)
     // ============================================================
+
+    /// <summary>
+    /// <para>Changes the parent, optionally retaining the world transform. A null parent detaches the target.</para>
+    /// <para>親を変更する。ワールド座標系の姿勢を維持するかを指定できる。parent が null なら親から切り離す。</para>
+    /// </summary>
+    [Serializable]
+    [Node("Unity")]
+    public sealed class SetParent : FlowNodeBase
+    {
+        public override string runtimeType => "SetParent";
+
+        protected override void OnDefinePorts(IPortDefinitionContext context)
+        {
+            AddExecInputPort(context, "in");
+            AddExecOutputPort(context, "out");
+            context.AddInputPort<object>("target").Build();
+            context.AddInputPort<object>("parent").Build();
+            context.AddInputPort<bool>("worldPositionStays").WithDefaultValue(true).Build();
+        }
+    }
 
     [Serializable]
     public abstract class TransformNodeBase : FlowNodeBase

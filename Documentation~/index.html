@@ -48,20 +48,9 @@
 <p><strong>What if the program itself could be read like a specification?</strong><br>
 Dynein was created with that kind of node graph in mind.</p>
 
-<div class="note">
-  <span class="label">For example, how would you describe an enemy attack?</span>
-  <p>The enemy raises its sword, waits one second, then swings.<br>
-  If the player's attack lands before the swing is over, the enemy interrupts its attack and staggers.</p>
-</div>
-
-<!-- Screenshot 1: Capture Race with the attack and hit-detection inputs, and both the normal and hit-reaction branches in view.
 <figure>
-  <img src="race-attack.png" alt="A graph that runs the attack and hit detection concurrently with Race, then branches to the next action or a stagger">
-  <figcaption>You can see what can happen during the attack and which behaviour follows.</figcaption>
+  <img src="hit-watch.png" width="1155" height="441" alt="Race takes hitWatch on Target 1 and temper on Target 2. Finished 1 leads to If, which branches to KnockOut or Stagger.">
 </figure>
--->
-
-<p>In this example, <a href="#race">Race</a> runs two graphs at once: an attack behaviour and a hit-detection graph, both designed for the game.</p>
 
 <h2 id="features">2. Features</h2>
 
@@ -108,7 +97,7 @@ Graphs can themselves be members, so individual parts of a behaviour can be repl
     <path class="axis" d="M683 201 L690 206 L683 211"/>
     <text class="mute" x="20" y="211">Time</text>
   </svg>
-  <figcaption>How Race works. If the attack finishes first, the graph simply proceeds to the next action.</figcaption>
+  <figcaption>Here the enemy takes a hit mid-attack. If the attack finishes first, the graph simply proceeds to the next action.</figcaption>
 </figure>
 
 <p>To interrupt the attack when it is parried as well, simply connect a parry-detection graph and its corresponding branch to the same <code>Race</code>. The attack behaviour itself can stay unchanged.
@@ -152,27 +141,23 @@ See <a href="graphs.html#race">Interrupting behaviour with Race</a> for details.
   <li>Enter <code>3</code> for <code>Wait</code>'s <code>seconds</code>. Uncheck <code>active</code> on <code>SetActive</code> and leave <code>target</code> unconnected. This will deactivate the GameObject running the graph.</li>
 </ol>
 
-<!-- Screenshot 2: Select the Cube in Play mode and capture the three nodes with their input values while Wait is highlighted.
 <figure>
-  <img src="hide-cube.png" alt="Start, Wait and SetActive connected in order, with seconds set to 3 and active unchecked">
-  <figcaption>Wait is highlighted during the three-second delay.</figcaption>
+  <img src="start-flow.png" width="784" height="223" alt="Start, Wait and SetActive connected in order, with seconds set to 3 and active unchecked.">
+  <figcaption>Follow the yellow connections from left to right. The graph waits three seconds, then deactivates the Cube.</figcaption>
 </figure>
--->
 
 <h3>Set up the Cube</h3>
 
 <ol>
   <li>Save the graph. The runtime asset <code>HideCube.flow</code> is generated next to the authoring asset <code>HideCube.unityflowgraph</code>.</li>
   <li>Create a Cube in the scene and position it within the camera's view. Add a <code>DyneinFlowRunner</code> component to the Cube.</li>
-  <li>Add one element to <code>Graphs</code> in the Inspector and assign <strong>the runtime asset <code>HideCube.flow</code></strong> to <code>Graph</code>. Leave <code>Timing</code> at its default of <code>OnEnable</code>.</li>
+  <li>Add one element to <code>Graphs</code> in the Inspector and assign <strong>the runtime asset <code>HideCube.flow</code></strong> to <code>Graph</code>. Leave <code>Timing</code> at its default of <code>On Enable</code>.</li>
 </ol>
 
-<!-- Screenshot 3: Show the authoring and runtime assets in the Project window next to the Inspector with Graphs expanded.
 <figure>
-  <img src="hide-cube-runner.png" alt="The Cube's DyneinFlowRunner with HideCube.flow assigned and Timing set to OnEnable">
-  <figcaption>Of the two similarly named assets, assign the runtime .flow to the component.</figcaption>
+  <img src="start-inspector.png" width="814" height="678" alt="The Cube’s Dynein Flow Runner with HideCube (Graph Runtime Asset) assigned and Timing set to On Enable.">
+  <figcaption>Of the two <code>HideCube</code> assets at the bottom left, the one on the left is for execution. The one on the right, with the white page icon, is for editing. After you assign the runtime asset, the Inspector shows <code>HideCube (Graph Runtime Asset)</code>.</figcaption>
 </figure>
--->
 
 <h3>Check the behaviour</h3>
 

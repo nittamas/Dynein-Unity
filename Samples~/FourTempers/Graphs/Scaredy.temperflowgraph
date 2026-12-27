@@ -73,9 +73,9 @@ MonoBehaviour:
         m_LastKnownBounds:
           serializedVersion: 2
           x: 0
-          y: 0
-          width: 0
-          height: 0
+          y: -100
+          width: 2009
+          height: 534
         m_GraphElementMetaData:
         - m_Guid:
             m_Value0: 8994746385255618171
@@ -1553,7 +1553,7 @@ MonoBehaviour:
     - rid: 4770858500772331784
       type: {class: 'Constant`1[[System.Single, mscorlib]]', ns: Unity.GraphToolkit.Editor, asm: UnityEditor.GraphToolkitModule}
       data:
-        m_Value: 0.15
+        m_Value: 0.1
     - rid: 4770858500772331785
       type: {class: Say, ns: FourTempers.Authoring, asm: FourTempers.Authoring}
       data:
@@ -1601,7 +1601,7 @@ MonoBehaviour:
     - rid: 4770858500772331796
       type: {class: 'Constant`1[[System.Single, mscorlib]]', ns: Unity.GraphToolkit.Editor, asm: UnityEditor.GraphToolkitModule}
       data:
-        m_Value: 2.3
+        m_Value: 3
     - rid: 4770858500772331797
       type: {class: 'Constant`1[[System.Single, mscorlib]]', ns: Unity.GraphToolkit.Editor, asm: UnityEditor.GraphToolkitModule}
       data:
@@ -1636,7 +1636,7 @@ MonoBehaviour:
     - rid: 4770858500772331805
       type: {class: 'Constant`1[[System.Single, mscorlib]]', ns: Unity.GraphToolkit.Editor, asm: UnityEditor.GraphToolkitModule}
       data:
-        m_Value: 0.85
+        m_Value: 0.7
     - rid: 4770858500772331806
       type: {class: 'Constant`1[[System.Single, mscorlib]]', ns: Unity.GraphToolkit.Editor, asm: UnityEditor.GraphToolkitModule}
       data:

@@ -27,12 +27,8 @@ namespace Dynein
             return memberType != null;
         }
 
-        /// <summary>Whether a member is writable; excludes readonly fields and properties without setters.</summary>
-        public static bool CanSet(Type type, string name)
-        {
-            var member = GetMember(type, name);
-            return member.field != null ? !member.field.IsInitOnly : member.property?.CanWrite == true;
-        }
+        /// <summary>Whether a member is writable; requires a non-readonly public field or a public setter.</summary>
+        public static bool CanSet(Type type, string name) => GetMember(type, name).canWrite;
 
         public static bool TryGet(object target, string name, out object? value)
         {
@@ -63,7 +59,7 @@ namespace Dynein
         public static bool TrySetConverted(GraphTypeSystem types, object target, string name, object? value)
         {
             var member = GetMember(target.GetType(), name);
-            if (member.valueType is not { } memberType) return false;
+            if (!member.canWrite || member.valueType is not { } memberType) return false;
             if (value == null)
             {
                 if (memberType.IsValueType && Nullable.GetUnderlyingType(memberType) == null) return false;
@@ -90,12 +86,13 @@ namespace Dynein
 
         static bool TrySet(object target, Member member, object? value)
         {
-            if (member.field != null && !member.field.IsInitOnly)
+            if (!member.canWrite) return false;
+            if (member.field != null)
             {
                 member.field.SetValue(target, value);
                 return true;
             }
-            if (member.property != null && member.property.CanWrite)
+            if (member.property != null)
             {
                 member.property.SetValue(target, value);
                 return true;
@@ -140,6 +137,7 @@ namespace Dynein
             public FieldInfo? field;
             public PropertyInfo? property;
             public Type? valueType;
+            public bool canWrite;
         }
 
         static Member GetMember(Type type, string name)
@@ -150,12 +148,17 @@ namespace Dynein
             var field = type.GetField(name, BindingFlags.Public | BindingFlags.Instance);
             if (field != null)
             {
-                member = new Member { field = field, valueType = field.FieldType };
+                member = new Member { field = field, valueType = field.FieldType, canWrite = !field.IsInitOnly };
             }
             else
             {
                 var property = type.GetProperty(name, BindingFlags.Public | BindingFlags.Instance);
-                if (property != null) member = new Member { property = property, valueType = property.PropertyType };
+                if (property != null) member = new Member
+                {
+                    property = property,
+                    valueType = property.PropertyType,
+                    canWrite = property.GetSetMethod() != null,
+                };
             }
             cache[key] = member;
             return member;

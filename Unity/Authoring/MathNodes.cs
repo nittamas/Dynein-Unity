@@ -37,6 +37,19 @@ namespace Dynein.Unity.Authoring
         Vector2,
         Vector3,
         Auto,
+        Color,
+    }
+
+    /// <summary>
+    /// <para>MoveTowards value type. Auto infers from connections.</para>
+    /// <para>MoveTowards の型。Auto は接続から型を決定する。</para>
+    /// </summary>
+    public enum MoveTowardsKind
+    {
+        Float,
+        Vector2,
+        Vector3,
+        Auto,
     }
 
     // owner に依存しないため、他の用途セットから継承して利用できる。
@@ -285,11 +298,11 @@ namespace Dynein.Unity.Authoring
 
     /// <summary>
     /// <para>
-    /// Linearly interpolates Float, Vector2 or Vector3 with t clamped to 0–1. Auto infers from a/b;
+    /// Linearly interpolates Float, Vector2, Vector3 or Color with t clamped to 0–1. Auto infers from a/b;
     /// unresolved Auto exports as Float with a warning.
     /// </para>
     /// <para>
-    /// 線形補間(t は 0〜1 にクランプ)。Type オプションで Float / Vector2 / Vector3 を切り替える。 既定は Auto: a / b
+    /// 線形補間(t は 0〜1 にクランプ)。Type オプションで Float / Vector2 / Vector3 / Color を切り替える。 既定は Auto: a / b
     /// に最初に繋いだ型に確定する(未確定のままのエクスポートは Float 扱い + 警告)
     /// </para>
     /// </summary>
@@ -328,6 +341,7 @@ namespace Dynein.Unity.Authoring
             var inferred = source == typeof(float) ? LerpKind.Float
                 : source == typeof(Vector2) ? LerpKind.Vector2
                 : source == typeof(Vector3) ? LerpKind.Vector3
+                : source == typeof(Color) ? LerpKind.Color
                 : LerpKind.Auto;
             return RefreshOption("type", LerpKind.Auto, ref resolvedKind, inferred);
         }
@@ -335,7 +349,7 @@ namespace Dynein.Unity.Authoring
         public override void ValidateOnExport(GraphTypeSystem types, string assetPath)
         {
             if (EffectiveKind() == LerpKind.Auto)
-                Debug.LogWarning(EditorL10n.Tr("Dynein: Lerp: Type is unresolved. Connect float/Vector2/Vector3 to a / b or specify Type. Exporting as Float ({0})", assetPath));
+                Debug.LogWarning(EditorL10n.Tr("Dynein: Lerp: Type is unresolved. Connect float/Vector2/Vector3/Color to a / b or specify Type. Exporting as Float ({0})", assetPath));
         }
 
         LerpKind EffectiveKind()
@@ -346,9 +360,78 @@ namespace Dynein.Unity.Authoring
         static void AddPort(IPortDefinitionContext context, string name, LerpKind kind, bool input)
         {
             var type = kind == LerpKind.Auto ? null : kind == LerpKind.Vector2 ? typeof(Vector2)
-                : kind == LerpKind.Vector3 ? typeof(Vector3) : typeof(float);
-            if (input) TrackPortType(context.AddInputPort(name).WithDataType(type ?? typeof(object)).WithDisplayName(TypeLabel(name, type)).Build(), type);
+                : kind == LerpKind.Vector3 ? typeof(Vector3) : kind == LerpKind.Color ? typeof(Color) : typeof(float);
+            if (input && kind == LerpKind.Color)
+                TrackPortType(context.AddInputPort<Color>(name).WithDefaultValue(Color.white).WithDisplayName(TypeLabel(name, type)).Build(), type);
+            else if (input) TrackPortType(context.AddInputPort(name).WithDataType(type ?? typeof(object)).WithDisplayName(TypeLabel(name, type)).Build(), type);
             else TrackPortType(context.AddOutputPort(name).WithDataType(type ?? typeof(object)).WithDisplayName(TypeLabel(name, type)).Build(), type);
+        }
+    }
+
+    /// <summary>
+    /// <para>Moves a float or vector towards its target by at most maxDelta per evaluation.</para>
+    /// <para>float またはベクトルを1回の評価で最大 maxDelta だけ目標値に近づける。</para>
+    /// </summary>
+    [Serializable]
+    [Node("Unity")]
+    public class MoveTowards : FlowNodeBase
+    {
+        [SerializeField] MoveTowardsKind resolvedKind = MoveTowardsKind.Auto;
+
+        public override string runtimeType
+            => "MoveTowards" + (EffectiveKind() == MoveTowardsKind.Auto ? MoveTowardsKind.Float : EffectiveKind());
+
+        protected override void OnDefineOptions(IOptionDefinitionContext context)
+        {
+            context.AddOption<MoveTowardsKind>("type").WithDisplayName("Type").WithDefaultValue(MoveTowardsKind.Auto).Build();
+        }
+
+        protected override void OnDefinePorts(IPortDefinitionContext context)
+        {
+            var kind = EffectiveKind();
+            Type? type = kind == MoveTowardsKind.Auto ? null : kind == MoveTowardsKind.Vector2 ? typeof(Vector2)
+                : kind == MoveTowardsKind.Vector3 ? typeof(Vector3) : typeof(float);
+            TrackPortType(context.AddInputPort("current").WithDataType(type ?? typeof(object)).WithDisplayName(TypeLabel("current", type)).Build(), type);
+            TrackPortType(context.AddInputPort("target").WithDataType(type ?? typeof(object)).WithDisplayName(TypeLabel("target", type)).Build(), type);
+            context.AddInputPort<float>("maxDelta").Build();
+            TrackPortType(context.AddOutputPort("out").WithDataType(type ?? typeof(object)).WithDisplayName(TypeLabel("out", type)).Build(), type);
+        }
+
+        public override bool RefreshAutoType()
+        {
+            var source = InferConnectedInputType("current", "target");
+            var inferred = source == typeof(float) ? MoveTowardsKind.Float
+                : source == typeof(Vector2) ? MoveTowardsKind.Vector2
+                : source == typeof(Vector3) ? MoveTowardsKind.Vector3
+                : MoveTowardsKind.Auto;
+            return RefreshOption("type", MoveTowardsKind.Auto, ref resolvedKind, inferred);
+        }
+
+        public override void ValidateOnExport(GraphTypeSystem types, string assetPath)
+        {
+            if (EffectiveKind() == MoveTowardsKind.Auto)
+                Debug.LogWarning(EditorL10n.Tr("Dynein: MoveTowards: Type is unresolved. Connect float/Vector2/Vector3 to current / target or specify Type. Exporting as Float ({0})", assetPath));
+        }
+
+        MoveTowardsKind EffectiveKind() => EffectiveOption("type", MoveTowardsKind.Auto, resolvedKind);
+    }
+
+    /// <summary>
+    /// <para>Interpolates two rotations spherically with t clamped to 0–1.</para>
+    /// <para>2つの回転を球面線形補間する。t は 0〜1 にクランプ。</para>
+    /// </summary>
+    [Serializable]
+    [Node("Unity")]
+    public class Slerp : FlowNodeBase
+    {
+        public override string runtimeType => "Slerp";
+
+        protected override void OnDefinePorts(IPortDefinitionContext context)
+        {
+            context.AddInputPort<Quaternion>("a").WithDefaultValue(Quaternion.identity).Build();
+            context.AddInputPort<Quaternion>("b").WithDefaultValue(Quaternion.identity).Build();
+            context.AddInputPort<float>("t").Build();
+            context.AddOutputPort<Quaternion>("out").Build();
         }
     }
 
